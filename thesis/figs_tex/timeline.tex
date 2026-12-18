@@ -1,0 +1,19 @@
+\begin{figure}[ht]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\small, >=Stealth]
+\draw[->, very thick, gray!70] (0,0) -- (15.2,0);
+\foreach \x/\y/\t/\d in {0.6/1/{Thập niên 1960--1990}/{Radar xung,\\ứng dụng quân sự},
+                          3.4/-1/2002/{FCC cho phép UWB\\không cấp phép 3,1--10,6~GHz},
+                          6.2/1/2007/{IEEE 802.15.4a:\\lớp vật lý IR-UWB có đo khoảng cách},
+                          9.0/-1/2019/{Điện thoại đầu tiên có chip UWB;\\thành lập FiRa Consortium},
+                          11.8/1/2020/{IEEE 802.15.4z:\\đo khoảng cách an toàn},
+                          14.4/-1/2021/{Chìa khóa số CCC 3.0\\dùng UWB}} {
+  \fill[blue!60!black] (\x,0) circle (3pt);
+  \draw[thick, blue!60!black] (\x,0) -- (\x,0.55*\y);
+  \node[align=center, font=\footnotesize, anchor=\ifdim \y pt>0pt south\else north\fi] at (\x,0.6*\y) {\textbf{\t}\\\d};
+}
+\end{tikzpicture}}
+\caption{Các mốc chính trong quá trình phát triển và chuẩn hóa công nghệ UWB.}
+\label{fig:timeline}
+\end{figure}

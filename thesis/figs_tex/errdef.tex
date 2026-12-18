@@ -1,0 +1,14 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, scale=0.85]
+\draw[line width=5pt, gray!35] (0,0) -- (8,0) -- (8,4.5);
+\draw[thick, gray!70!black] (0,0) -- (8,0) -- (8,4.5); \node[gray!60!black] at (2,-0.45) {quỹ đạo tham chiếu $\mathcal{R}$};
+\draw[green!50!black, very thick, densely dotted] plot[smooth] coordinates {(0.3,0.35) (2,0.3) (4,0.55) (5.5,0.4) (7.4,0.45) (7.7,1.6) (7.55,3) (7.65,4.4)};
+\coordinate (p) at (4,0.55); \fill[green!50!black] (p) circle (2.5pt) node[above] {$\hat{\vect{p}}_k$};
+\draw[<->, red!70!black, thick] (4,0) -- node[right] {$e_k$} (p);
+\coordinate (q) at (7.55,3); \fill[green!50!black] (q) circle (2.5pt) node[left] {$\hat{\vect{p}}_j$};
+\draw[<->, red!70!black, thick] (8,3) -- node[above] {$e_j$} (q);
+\end{tikzpicture}
+\caption{Sai số vị trí $e_k$ là khoảng cách ngắn nhất từ ước lượng tới quỹ đạo tham chiếu.}
+\label{fig:errdef}
+\end{figure}

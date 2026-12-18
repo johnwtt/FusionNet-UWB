@@ -1,0 +1,105 @@
+{
+ "_note": "Live robot setup (setup.txt: anchors 0x1001 (0,0), 0x1002 (0,8800), 0x1003 (4000,8800), 0x1004 (4000,0); route 2400x7600 from (800,400)). range_bias + h: label-free calibration on the 4 driving runs of 2026-11-01 (163058, 164927, 170537, 183706).",
+ "anchors": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   8800.0
+  ],
+  [
+   4000.0,
+   8800.0
+  ],
+  [
+   4000.0,
+   0.0
+  ]
+ ],
+ "h": 1200.0,
+ "lse_sigma_mm": 148,
+ "lse": {
+  "method": "team",
+  "h": 1200.0,
+  "use_bias": false,
+  "_note": "IMM team LSE: 6 anchor pairs + Gauss-Newton (as in thesis Ch. III/IV)."
+ },
+ "use_bias": true,
+ "q_pos": 0.25,
+ "q_vel": 40.0,
+ "r_std": 250.0,
+ "huber_delta": 300.0,
+ "bounds": [
+  [
+   -500.0,
+   4500.0
+  ],
+  [
+   -500.0,
+   9300.0
+  ]
+ ],
+ "theta_sign": 1.0,
+ "_theta_note": "heading-velocity update is OFF (no 'heading' block). theta_sign +1 matches the logged runs (agreement 0.61-0.76 vs 0.37-0.39 for -1); kept for when the heading update is re-enabled.",
+ "v_scale": 1.0,
+ "_v_scale_note": "1.0: the unicycle model estimates the speed factor itself (starts at unicycle.s0 = 0.45).",
+ "route": [
+  [
+   800.0,
+   400.0
+  ],
+  [
+   3200.0,
+   400.0
+  ],
+  [
+   3200.0,
+   8000.0
+  ],
+  [
+   800.0,
+   8000.0
+  ],
+  [
+   800.0,
+   400.0
+  ]
+ ],
+ "_route_note": "setup.txt 'realtime: 2400x7600, start in 800,400' = realtime_mcc.py DEFAULT_WAYPOINTS; first leg along +x",
+ "start": {
+  "xy": [
+   800.0,
+   400.0
+  ],
+  "heading_deg": 0.0,
+  "_note": "route corner A (2026-11-05); before (800,330) = parked robot measured at (779,322). Filter still sits on the LSE mean until the wheels move; this point is the fallback and the map marker."
+ },
+ "range_bias": [
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "unicycle": {
+  "s0": 0.45,
+  "_s0_note": "s0 = start value of the speed factor s = true speed / encoder speed (no unit). 0.45 because s learned 0.43-0.47 on the room-0 runs (encoder read about 2.2x too fast); s at the end of the 3 thesis runs 0.452 / 0.459 / 0.466. Thesis 3.7.9 and Ch5.",
+  "s0_std": 0.1,
+  "th0_deg": 40.0,
+  "q_pos": 20.0,
+  "q_th_deg": 1.0,
+  "q_s": 0.01,
+  "huber": 60,
+  "gate": 1200.0,
+  "use_gamma": true,
+  "b0": 0.0,
+  "per_anchor_bias": false,
+  "range_bias": true,
+  "_note_range_bias": "range_bias true: per-anchor range-bias states (per_anchor_bias); false = none."
+ },
+ "_unicycle_note": "Odometry motion model (2026-11-02): state x, y, heading, speed factor s, range bias. Leave-one-run-out: cross-track 156/200/48/63 mm, lag 1-3 samples (vs 13-40 for the previous model); learned s 0.43-0.46 on all runs. Remaining cross-track is dominated by legs driven off the drawn line by hand (per-leg offsets vary run to run).",
+ "_note_bias": "2026-11-04: per-anchor range_bias off, starting range bias b0 0 so the filter starts on the team LSE (which uses no bias); the range bias b is still learned while running.",
+ "_note_peranchor": "2026-11-04: one learned range bias per anchor (unicycle.per_anchor_bias) and Huber threshold 60 mm (was one shared bias, 150 mm). Fixes the inward drag when one anchor reads long (0x1004 ~+370 mm on the 40 Hz setup); costs lag (3 -> 9 samples on the 20:47 SF-MCCUKF run).",
+ "_thesis_note": "Thesis Chapter V configuration: room 0 (G2 hall) anchors in the 1-5 Nov numbering, h 1200, team LSE (6 pairs + Gauss-Newton), one shared range-bias state."
+}

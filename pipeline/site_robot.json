@@ -1,0 +1,111 @@
+{
+ "_note": "Active Room 0 layout from site_room0.json; anchor order is d0/F1 through d3/F4, corresponding to live input IDs 0x1001 through 0x1004.",
+ "anchors": [
+  [
+   4000.0,
+   8800.0
+  ],
+  [
+   0.0,
+   8800.0
+  ],
+  [
+   0.0,
+   0.0
+  ],
+  [
+   4000.0,
+   0.0
+  ]
+ ],
+ "h": 1400.0,
+ "lse_sigma_mm": 148,
+ "lse": {
+  "method": "team",
+  "h": 1400.0,
+  "use_bias": false,
+  "_note": "Use the active Room 0 anchor-to-tag vertical separation."
+ },
+ "use_bias": true,
+ "q_pos": 0.25,
+ "q_vel": 40.0,
+ "r_std": 250.0,
+ "huber_delta": 300.0,
+ "bounds": [
+  [
+   -500.0,
+   4500.0
+  ],
+  [
+   -500.0,
+   9300.0
+  ]
+ ],
+ "theta_sign": 1.0,
+ "_theta_note": "heading-velocity update is OFF (no 'heading' block). theta_sign +1 matches the logged runs (agreement 0.61-0.76 vs 0.37-0.39 for -1); kept for when the heading update is re-enabled.",
+ "v_scale": 1.0,
+ "_v_scale_note": "1.0: the unicycle model estimates the speed factor itself (starts at unicycle.s0 = 1.0).",
+ "route": [
+  [
+   800.0,
+   400.0
+  ],
+  [
+   3200.0,
+   400.0
+  ],
+  [
+   3200.0,
+   8000.0
+  ],
+  [
+   800.0,
+   8000.0
+  ],
+  [
+   800.0,
+   400.0
+  ]
+ ],
+ "_route_note": "Room 0 reference rectangle: (800,400)-(3200,8000) mm; used for display/scoring.",
+ "start": {
+  "xy": [
+   800.0,
+   400.0
+  ],
+  "heading_deg": 0.0,
+  "_note": "2026-12-01: start.fixed - the filter starts at xy (robot placed there, sd_mm placement error) instead of the first LSE fix. Range updates still run while parked, so the estimate moves to where the ranges put the robot within seconds.",
+  "fixed": true,
+  "sd_mm": 50.0
+ },
+ "range_bias": [
+  152.5,
+  249.0,
+  173.0,
+  176.8
+ ],
+ "unicycle": {
+  "s0": 1.0,
+  "_s0_note": "s0 = start value of the speed factor s = true speed / encoder speed (no unit). 1.0 since 2026-11-04: the car reports true speed (s learned about 1.04). Before that 0.45 (see site_thesis_room0.json, thesis 3.7.9).",
+  "s0_std": 0.1,
+  "th0_deg": 40.0,
+  "q_pos": 20.0,
+  "q_th_deg": 1.0,
+  "q_s": 0.01,
+  "huber": 60,
+  "gate": 1200.0,
+  "use_gamma": true,
+  "b0": 0.0,
+  "per_anchor_bias": false,
+  "range_bias": true,
+  "_note_range_bias": "one shared range-bias state (2026-11-07): per-anchor biases fitted during the short still phase absorbed the LSE start error (inward veer); shared bias: room-315 mean RMSE 142.8 -> 131.0 mm over 18 runs.",
+  "heading_acquire_mm": 800.0,
+  "heading_acquire_min_deg": 45.0,
+  "_note_heading_acquire": "start heading checked over the first 800 mm of travel against the LSE fixes (any start corner / facing); fixed if off by > 45 deg (2026-11-09)"
+ },
+ "_unicycle_note": "Odometry motion model (2026-11-02): state x, y, heading, speed factor s, range bias. Leave-one-run-out: cross-track 156/200/48/63 mm, lag 1-3 samples (vs 13-40 for the previous model); learned s 0.43-0.46 on all runs. Remaining cross-track is dominated by legs driven off the drawn line by hand (per-leg offsets vary run to run).",
+ "_note_bias": "2026-11-04: per-anchor range_bias off, starting range bias b0 0 so the filter starts on the team LSE (which uses no bias); the range bias b is still learned while running.",
+ "_note_peranchor": "2026-11-04: one learned range bias per anchor (unicycle.per_anchor_bias) and Huber threshold 60 mm (was one shared bias, 150 mm). Fixes the inward drag when one anchor reads long (0x1004 ~+370 mm on the 40 Hz setup); costs lag (3 -> 9 samples on the 20:47 SF-MCCUKF run).",
+ "_note_room": "Room 0: 4000 x 8800 mm, vertical separation 1400 mm.",
+ "_note_bias_20261201": "2026-12-01 (set on request): range_bias back to the early-November values [152.5, 249.0, 173.0, 176.8] (site_robot.json before 2026-11-04 20:12, room 0 layout 4000x8800). Then the learned shared bias started at b0 100; now b0 0. Subtracted before the filter only (lse.use_bias false). Previous: [-10, 48, -15, -68] (self-calibration of run 20261201_113708)."
+}

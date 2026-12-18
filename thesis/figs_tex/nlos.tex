@@ -1,0 +1,15 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+\node[draw, fill=blue!8] (t) at (0,0) {Tag};
+\node[draw, fill=orange!12] (a) at (8,0) {Anchor};
+\fill[gray!40] (3.6,-0.7) rectangle (4.4,0.7); \node[align=center, font=\footnotesize] at (4,1.05) {vật cản};
+\draw[thick, dashed, red!70!black] (t.east) -- (3.6,0);
+\draw[thick, ->, blue!70!black] (t.north east) -- (4,2.2) -- (a.north west);
+\draw[very thick] (1.5,2.4) -- (6.5,2.4); \node[font=\footnotesize] at (4,2.65) {tường / bề mặt phản xạ};
+\node[red!70!black, font=\footnotesize, align=center] at (2,-0.75) {đường thẳng\\bị chặn};
+\node[blue!70!black, font=\footnotesize, align=center] at (6.6,1.45) {đường phản xạ dài hơn\\$\Rightarrow$ khoảng cách đo lớn hơn};
+\end{tikzpicture}
+\caption{Khi đường truyền thẳng bị che (NLOS), tín hiệu đến qua đường phản xạ làm khoảng cách đo dài hơn khoảng cách thật.}
+\label{fig:nlos}
+\end{figure}

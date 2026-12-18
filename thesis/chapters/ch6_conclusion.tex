@@ -1,0 +1,25 @@
+\chapter*{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\addcontentsline{toc}{chapter}{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\section*{Kết luận}
+Khóa luận đã xây dựng, triển khai và đánh giá thuật toán FusionNet, dựa trên KalmanNet, cho AMR trong nhà, kết hợp khoảng cách UWB với vận tốc encoder và góc hướng IMU. Thuật toán giữ cấu trúc dự đoán và cập nhật của bộ lọc Kalman, dùng mô hình chuyển động xe một bánh, mở rộng trạng thái với hệ số vận tốc, khởi tạo theo trung bình LSE khi robot đứng yên, cập nhật khoảng cách kèm cổng loại bỏ ngoại lai, và để một mạng GRU 79\,124 tham số điều chỉnh hệ số khuếch đại. Toàn bộ thuật toán chạy nhân quả bằng NumPy trên Raspberry Pi 4 của robot với thời gian khoảng $2{,}8$~ms mỗi bước.
+
+Trong thực nghiệm LOS tại phòng $4{,}0 \times 8{,}8$~m, với ba phương pháp cơ sở được chạy bằng chính mã nguồn và tham số có sẵn trên cùng dữ liệu cảm biến của ba lần chạy, FusionNet đạt RMSE $0{,}058$~m, giảm $46{,}3\%$ so với LSE, $46{,}1\%$ so với KF và $44{,}7\%$ so với UKF, có RMSE thấp nhất trong từng lần chạy, với sai số phân vị 95 là $0{,}109$~m, sai số lớn nhất $0{,}182$~m và độ trễ hai khung.
+
+\section*{Hạn chế}
+\begin{itemize}
+\item Kết quả được báo cáo trên ba lần chạy ở cùng một phòng và cùng một quỹ đạo, nên chưa phản ánh hiệu năng ở các bố trí anchor và quỹ đạo khác.
+\item Không có hệ thống đo vị trí chuẩn độc lập: Sai số được đo so với quỹ đạo tham chiếu, nên không đo được sai số dọc theo quỹ đạo và có lẫn sai lệch thực của robot khỏi quỹ đạo.
+\item Dữ liệu và bộ lọc khi huấn luyện khác với khi chạy trên robot: khi huấn luyện, khoảng cách đã được làm sạch bằng bỏ phiếu correntropy, dự đoán dùng mô hình vận tốc không đổi và nghiệm LSE tuyến tính; trên robot, khoảng cách thô được dùng trực tiếp, dự đoán dùng odometry và nghiệm LSE có tinh chỉnh Gauss--Newton.
+\item Đặc trưng 5--8 gần như bằng không: trên dữ liệu huấn luyện, phân vị 95 của độ dịch chuyển dự đoán giữa hai khung chỉ khoảng $11$--$15$~mm, sau khi chia $300$ hoặc $500$ còn khoảng $0{,}03$--$0{,}04$, và trọng số lớp đầu vào của các đặc trưng này không lớn hơn các đặc trưng khác. Mạng vì vậy chủ yếu dựa vào đặc trưng 1--4 và bốn đặc trưng chất lượng.
+\item Bốn đầu ra của mạng chỉ được dùng qua giá trị trung bình, và hàm mất mát khi huấn luyện chỉ ràng buộc giá trị trung bình này, nên các đầu ra không mang ý nghĩa riêng cho từng anchor.
+\item Quy tắc mục tiêu của $\gamma_k$ chưa được học đầy đủ. Khi huấn luyện, $\gamma_k$ được kéo về $0{,}55$ ở khung chất lượng kém (căn trung bình bình phương phần dư lớn hơn $400$~mm hoặc điểm correntropy nhỏ hơn $0{,}6$), về $1{,}35$ khi nghiệm LSE cách vị trí dự đoán quá $200$~mm (coi là góc cua) và về $0{,}92$ trong các trường hợp còn lại. Khi chạy lại trên hai lần chạy hình chữ nhật và hình vuông, ngưỡng góc cua $200$~mm đúng ở $63\%$ số khung, và ở các khung chất lượng kém ($5\%$), $\gamma_k$ trung bình là $1{,}03$ thay vì $0{,}55$. Trên ba lần chạy, $\gamma_k$ có trung bình $0{,}95$ (phân vị 5 và 95 là $0{,}89$ và $1{,}30$).
+\item Thực nghiệm được thực hiện ở điều kiện LOS do đó khả năng chống chịu khi anchor bị che khuất hoặc can nhiễu chưa được định lượng trong khóa luận.
+\end{itemize}
+
+\section*{Hướng phát triển}
+\begin{itemize}
+\item Đánh giá trên nhiều lần chạy hơn và nhiều kịch bản, gồm điều kiện anchor bị che khuất và bị can nhiễu, các bố trí anchor và quỹ đạo khác.
+\item Khi huấn luyện lại: dùng cùng mô hình odometry và cùng LSE như trên robot, chọn lại hệ số chia cho đặc trưng 5--8 (khoảng $20$~mm) để các đặc trưng này có biên độ cỡ $\pm 1$, và xem lại ngưỡng góc cua để mục tiêu $\gamma_k$ phân biệt rõ đoạn thẳng, góc cua và phép đo kém.
+\item Bổ sung trọng số correntropy cho từng khoảng cách trong bước cập nhật, để giảm mạnh hơn ảnh hưởng của một anchor bị lệch lớn.
+\item Bổ sung hệ thống đo vị trí chuẩn (ví dụ camera hoặc LiDAR) để đánh giá cả sai số dọc theo quỹ đạo.
+\end{itemize}

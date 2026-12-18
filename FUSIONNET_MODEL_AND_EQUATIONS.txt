@@ -1,0 +1,290 @@
+FUSIONNET — MODEL INPUT/OUTPUT AND THESIS EQUATIONS EXPLAINED
+=============================================================
+Thesis: "Thiết kế bộ lọc Kalman sử dụng thuật toán học máy tối ưu cho hệ thống
+định vị sử dụng công nghệ UWB" (deploy_rpi/thesis/main.pdf, build of 2026-11-30).
+Equation numbers below are the ones printed in that PDF.
+Code referred to:
+  deploy_rpi/uwb_pipeline.py        the filter that runs on the Raspberry Pi
+  train_knetc_multitraj.py          trains the GRU gain network (PyTorch, on the PC/server)
+  deploy_rpi/export.py              exports the trained network to deploy_rpi/kalmannet_c.npz
+  deploy_rpi/robot_server.py        live robot program (reads sensors, calls the filter, logs)
+
+Units everywhere: millimetres, seconds, radians (degrees only in logs).
+
+
+PART 1 — THE MODEL: INPUTS AND OUTPUTS
+======================================
+
+1.1 What FusionNet is
+---------------------
+FusionNet is a Kalman filter whose correction strength is tuned at every step
+by a small recurrent neural network (a GRU). The filter does the physics
+(motion prediction, range geometry, covariance); the network only decides
+how much to trust the UWB ranges at this moment. It is based on KalmanNet
+(Revach et al.), but the network outputs one gain scale γ_k instead of the
+whole Kalman gain matrix — that is why it got its own name.
+
+1.2 Inputs, once per measurement frame (~20 Hz)
+-----------------------------------------------
+  Input            Symbol        Unit    Source
+  ---------------  ------------  ------  ------------------------------------------
+  frame time       t_k           s       Pi clock when the 4th range of the frame arrives
+  four ranges      d_{1..4,k}    mm      DWM1001 tag -> anchors 0x1001..0x1004 (slant, 3-D)
+  wheel speed      v^enc_k       mm/s    STM32 encoder
+  heading          θ^imu_k       rad     STM32 IMU (zeroed at power-on)
+
+A "frame" = one range from each of the 4 anchors arriving within 80 ms.
+Fixed configuration (site JSON, e.g. site_robot.json): anchor coordinates
+a_i, anchor-to-tag height h (1200 mm in the thesis room), start heading,
+noise settings.
+
+1.3 Output, once per frame
+--------------------------
+  Pipeline.step(t, ranges, v, heading) -> (x_mm, y_mm)
+
+A 2-D position in the anchor frame, in mm. Divide by 1000 for metres.
+Internally the filter also keeps (not returned unless logged):
+  state  x_k = [x, y, θ, s]   position, heading, wheel-speed scale  (eq. 3.43)
+  covariance P_k (4x4)        uncertainty of that state
+  gain scale γ_k              the network's output for this frame
+robot_server.py logs per frame: timestamp, d0..d3, v, θ, x_mm, y_mm,
+heading used, LSE fix, team-filter position, est_heading_deg
+(file runs/<date>_server_raw.txt).
+
+1.4 What happens inside one step (Thuật toán 3)
+-----------------------------------------------
+ 1. LSE fix y_k from the 4 ranges (6 anchor pairs + Gauss–Newton).
+    Used only for the start-up phase and as network input, never as the
+    measurement itself.
+ 2. Start-up phase: while the wheels have never moved, the output is the
+    running mean of the LSE fixes (no need to know the start point).
+ 3. Prediction with odometry (eq. 3.45): move along heading θ by
+    s·u·Δt, turn by the IMU heading change Δθ.
+ 4. Network input u_k (12 numbers, eq. 3.48) -> GRU -> γ_k (eq. 3.49).
+ 5. Range update: predicted ranges d̂_i (eq. 3.50), residuals ν_i, drop
+    anchors with |ν_i| ≥ G = 1200 mm, Kalman gain multiplied by γ_k
+    (eq. 3.52), update state and covariance.
+ 6. Return (x, y).
+
+1.5 The neural network
+----------------------
+  Input  u_k, 12 numbers (eq. 3.48):
+    [0:2]  (y_k − y_{k−1}) / 300         change between consecutive LSE fixes  (KalmanNet feature F1)
+    [2:4]  (y_k − p̂_{k|k−1}) / 500       LSE fix minus predicted position      (F2, innovation)
+    [4:6]  (p̂_{k|k−1} − p̂_{k−1}) / 300   predicted motion this step            (≈F3)
+    [6:8]  (p̂_{k|k−1} − p̂_{k−1|k−2})/500 change of the predicted motion        (≈F4)
+           each of the 8 position numbers is clipped to [−3, 3]
+    [8]    1 if the LSE fix is valid, else 0
+    [9]    RMS of the range residuals at the LSE fix / 500 mm
+    [10]   correntropy score (1/4)·Σ exp(−r_i²/(2·500²))   (≈1 = ranges agree)
+    [11]   condition number of the LSE geometry matrix / 10
+  Layers: Linear 12→80 + ReLU → GRU(80) → GRU(80) → Linear 80→4
+          (79 124 parameters; the GRU keeps a memory h between frames).
+  Output: 4 numbers → each mapped to 0.35 + 1.2·sigmoid(·) → averaged → γ_k.
+          γ_k ∈ (0.35, 1.55).  γ < 1: trust the motion prediction more;
+          γ > 1: trust the UWB ranges more; γ = 1: plain Kalman filter.
+  In the thesis runs γ averaged 0.95 (range 0.84–1.40).
+
+1.6 How the network was trained
+-------------------------------
+  Script:   training/train_knetc_multitraj.py   (PyTorch; re-running it reproduces the deployed weights exactly)
+  Data:     3 room-315 runs (G2 building, anchors 10236 × 5909 mm, h 1200 mm), cleaned (MCC-voted) ranges:
+            rectangle 2842, square 1570 and straight 905 frames.
+  Labels:   position label = point of the known reference path (1 mm spacing) nearest to the LSE fix
+            of each frame; γ label = rule target: 0.55 when the fix is poor (residual RMS/500 > 0.8 or
+            consistency < 0.6), 1.35 when the fix is > 200 mm from the prediction, else 0.92.
+  Filter:   4-state constant-velocity Kalman filter, dt 0.02 s, range noise 300 mm, gate 1200 mm,
+            gain multiplied by the mean γ of the anchors that pass the gate.
+  Loss:     mean(((p̂ − position label)/1000)²) + 0.15·(γ − γ label)²
+  Optimiser Adam, lr 1.5e-3, weight decay 1e-5, 20 epochs, gradient chunks of 100 frames, seed 42.
+  Output:   models/trained_kalmannet_c_adaptive.pth -> training/export_weights.py -> kalmannet_c.npz
+            (details and every line of the script: docs/FUSIONNET_TRAINING_REPORT.md)
+  Note:     the network was NOT retrained for the thesis room (room 0, G2 hall,
+            4.0 × 8.8 m). An ablation on the three thesis runs (no longer in the
+            thesis) showed γ = 1 changes RMSE only 0.058 -> 0.059 m: most of the
+            gain comes from the odometry model.
+
+1.7 Implementation details in uwb_pipeline.py that the thesis text does not show
+--------------------------------------------------------------------------------
+These are switched on by the site JSON and were active in the reported runs:
+  - one shared range-offset state (estimated together with x, y, θ, s);
+  - Huber-style down-weighting of large (but gated-in) range residuals;
+  - start-heading acquisition after 0.8 m of travel (fixes a wrong start heading);
+  - carry detection (robot lifted and moved by hand -> follow the LSE fixes).
+
+
+PART 2 — THE THESIS EQUATIONS, ONE BY ONE
+=========================================
+
+Chapter II — UWB
+----------------
+(2.1)  B = f_H − f_L ≥ 500 MHz or B_f = 2(f_H − f_L)/(f_H + f_L) ≥ 0.2
+       Definition of an ultra-wideband signal (FCC): absolute bandwidth at
+       least 500 MHz, or fractional bandwidth at least 20 %. Wide bandwidth =
+       very short pulses = precise arrival times.
+
+Chapter III — Theory
+--------------------
+Robot motion (3.1 Mô hình chuyển động)
+(3.1)  v = r(ω_R + ω_L)/2,  ω = r(ω_R − ω_L)/b
+       Differential drive: forward speed is the average wheel speed, turn rate
+       is the difference divided by the wheel base b; r = wheel radius.
+(3.2)  ẋ = v cos θ, ẏ = v sin θ, θ̇ = ω
+       Continuous "unicycle" model: the robot moves along its heading.
+(3.3)  x_k = x_{k−1} + v Δt cos θ, ... , θ_k = θ_{k−1} + ω Δt
+       Same model in discrete time, assuming v and θ constant over one step Δt.
+
+UWB ranging (3.2 Đo khoảng cách UWB)
+(3.4)  T_tof = t_rx − t_tx,  d = c·T_tof
+       Distance = speed of light × time of flight. 1 ns ≈ 30 cm, so
+       timestamps must be precise to tens of picoseconds.
+(3.5)  r(t) = Σ α_l s(t − τ_l) + n(t)
+       Received signal = sum of delayed, scaled copies of the pulse (direct
+       path + reflections) plus noise. The first path τ_0 gives the distance.
+(3.6)  var(τ̂) ≥ 1 / (8π² β² SNR)
+       Best possible timing accuracy (Cramér–Rao bound): improves with
+       effective bandwidth β and signal-to-noise ratio. Why UWB is precise.
+(3.7)  T_round = t4 − t1,  T_reply = t3 − t2
+       Single-sided two-way ranging (SS-TWR): tag measures the round trip,
+       anchor measures its reply delay, each with its own clock.
+(3.8)  T̂_tof = (T_round − T_reply)/2
+       Time of flight = half of (round trip minus reply delay).
+(3.9)  T̂_tof − T_tof ≈ e_A T_tof + ½(e_A − e_B) T_reply
+       Error of SS-TWR: clock drift difference (e_A − e_B) multiplied by the
+       long reply time — a few ppm × hundreds of µs gives cm-level errors.
+(3.10) four intervals T_round,1, T_reply,1, T_round,2, T_reply,2
+       Double-sided TWR (DS-TWR): a third message gives a second round trip.
+(3.11) T̂_tof^sym = ¼(T_round,1 − T_reply,1 + T_round,2 − T_reply,2)
+       Symmetric DS-TWR estimate: averaging both directions cancels most of
+       the clock-drift error.
+(3.12) T̂_tof = (T_round,1·T_round,2 − T_reply,1·T_reply,2)/(T_round,1 + T_round,2 + T_reply,1 + T_reply,2)
+       Asymmetric DS-TWR (used by DW1000): works even when the reply delays
+       differ, with clock error reduced to second order.
+(3.13) T̂_tof − T_tof ≈ ½(e_A + e_B)·T_tof
+       Remaining DS-TWR error scales with the (nanosecond) flight time, not the
+       (microsecond) reply time, so clock drift becomes negligible;
+       multipath/NLOS then dominate.
+
+Range geometry and error model (3.3)
+(3.14) r_i(p) = √((x − a_ix)² + (y − a_iy)² + h²) = √(ρ_i² + h²)
+       The tag measures the 3-D (slant) distance to anchor i; h = height
+       difference; ρ_i = horizontal distance.
+(3.15) d_{i,k} = r_i(p_k) + n_{i,k}
+       Measured range = true range + noise.
+(3.16) p(n) = (1 − π) N(0, σ²) + π f_NLOS(n)
+       Noise model: mostly small Gaussian noise (LOS), sometimes (probability
+       π) a positive, long-tailed error when the direct path is blocked.
+(3.17) ρ_{i,k} = √max(d_{i,k}² − h², ε)
+       Convert slant range to horizontal range for 2-D methods (LSE, KF, UKF).
+(3.18) ∂ρ/∂d = d/ρ ≥ 1,  ∂ρ/∂h = −h/ρ
+       Projection amplifies range errors near an anchor (d/ρ large) and is
+       sensitive to a wrong h — why FusionNet uses the slant model directly.
+
+Least squares (LSE) (3.4)
+(3.19) p̂ = argmin Σ (‖p − a_i‖ − ρ_i)²
+       Position = point whose distances to the anchors best match the ranges.
+(3.20) 2(a_ix − a_jx)x + 2(a_iy − a_jy)y = ρ_j² − ρ_i² + ‖a_i‖² − ‖a_j‖²
+       Subtracting the circle equations of anchors i and j removes x² + y²,
+       leaving a straight-line equation in (x, y).
+(3.21) M, c
+       Stack those equations for anchor 1 vs anchors 2, 3, 4: M p = c.
+(3.22) p̂_LSE = (MᵀM)⁻¹ Mᵀ c
+       Least-squares solution of the stacked linear system.
+(3.23) e_i = ‖p − a_i‖ − ρ_i,  J rows u_i = (p − a_i)/‖p − a_i‖
+       Gauss–Newton: residuals and their Jacobian (unit vectors to anchors).
+(3.24) p ← p − (JᵀJ + λI)⁻¹ Jᵀ e
+       One Gauss–Newton (Levenberg) correction step; repeated up to 10 times.
+(3.25) HDOP = √tr[(JᵀJ)⁻¹],  σ_p ≈ HDOP·σ_ρ
+       Geometry factor: how much range noise is amplified into position
+       noise. Large near the edges / outside the anchor rectangle.
+
+Kalman filter (3.5)
+(3.26) x_k = F x_{k−1} + w,  z_k = H x_k + v
+       Linear state-space model: motion F with process noise w ~ N(0, Q),
+       measurement H with noise v ~ N(0, R).
+(3.27) x̂_{k|k−1} = F x̂,  P_{k|k−1} = F P Fᵀ + Q
+       Prediction: move the estimate and grow its uncertainty.
+(3.28) ν = z − H x̂,  S = H P Hᵀ + R,  K = P Hᵀ S⁻¹
+       Innovation (new information), its covariance, and the Kalman gain
+       (how much of the innovation to apply).
+(3.29) x̂ ← x̂ + K ν,  P ← (I − K H) P
+       Correction: move toward the measurement, shrink uncertainty.
+(3.30) s = hᵀPh + r,  k = Ph/s,  x̂ ← x̂ + k(z − ẑ),  P ← P − kkᵀs
+       Same update for one scalar measurement: no matrix inverse, lets each
+       range be processed as soon as it arrives.
+(3.31) f(x) and its Jacobian F for state [x, y, v, θ]
+       The baseline KF's motion model: constant speed and heading over Δt.
+(3.32) h_iᵀ = [(x − a_ix)/‖p − a_i‖, (y − a_iy)/‖p − a_i‖, 0, 0]
+       Range Jacobian: a range only depends on position, along the
+       direction to the anchor.
+
+Unscented Kalman filter (3.6)
+(3.33) χ_0 = x̂, χ_i = x̂ ± column i of √((n+λ)P)
+       2n + 1 sigma points spread around the estimate.
+(3.34) W^m_0 = λ/(n+λ), W^c_0 = W^m_0 + 1 − α² + β, W_i = 1/(2(n+λ))
+       Weights to recombine the points into a mean and a covariance.
+(3.35) χ* = f(χ), x̂ = Σ W^m χ*, P = Σ W^c (χ* − x̂)(χ* − x̂)ᵀ + Q
+       Prediction: push every sigma point through the motion model.
+(3.36) ẑ = Σ W^m ζ, P_zz = Σ W^c (ζ − ẑ)² + R, P_xz = Σ W^c (χ − x̂)(ζ − ẑ)
+       Measurement statistics from the sigma points passed through h.
+(3.37) K = P_xz P_zz⁻¹, x̂ ← x̂ + K(z − ẑ), P ← P − K P_zz Kᵀ
+       Update; P_xz plays the role of P Hᵀ, P_zz of S.
+(3.38) k = P_xz / P_zz (scalar version)
+       One range at a time, no matrix inverse — same form as (3.30).
+
+KalmanNet (3.6.1–3.6.4)
+(3.39) x̂_{k|k−1} = f(x̂), x̂_{k|k} = x̂_{k|k−1} + K_k Δy_k
+       KalmanNet keeps predict/update but K_k comes from a neural network.
+(3.40) GRU gates r_k (reset) and z^g_k (update)
+       Sigmoid gates deciding how much past memory to forget/keep.
+(3.41) h̃_k (candidate memory), h_k = (1 − z^g) ⊙ h̃ + z^g ⊙ h_{k−1}
+       New GRU memory = blend of old memory and new candidate.
+(3.42) ℓ(φ) = (1/T) Σ ‖x̂_{k|k}(φ) − x*_k‖² + λ_φ ‖φ‖²
+       Training loss: mean squared state error + weight decay. Trained end to
+       end through the filter (the loss sees the filtered output).
+
+FusionNet — the proposed filter (3.6.8–3.6.12)
+(3.43) x_k = [x, y, θ, s]ᵀ
+       State: position (mm), heading (rad), wheel-speed scale s (true speed /
+       encoder speed — the encoder is off by a configuration-dependent factor,
+       ~0.44 or ~1.0; FusionNet learns it online, ended at 0.45–0.47).
+(3.44) P_0 = diag(200², 200², (40°)², 0.1²)
+       Initial uncertainty: 20 cm position, 40° heading, 0.1 speed scale.
+(3.45) x ← x + s·u·Δt cos θ, y ← y + s·u·Δt sin θ, θ ← θ + Δθ^imu, s ← s
+       Odometry prediction. u = max(0, v^enc) (no backward motion),
+       Δt clipped to [1 ms, 0.2 s], Δθ wrapped to (−π, π]. Only the CHANGE of
+       the IMU heading is used, so slow IMU drift does not bias the heading.
+(3.46) ∂x/∂θ = −s u Δt sin θ, ∂x/∂s = u Δt cos θ, ∂y/∂θ = s u Δt cos θ, ∂y/∂s = u Δt sin θ
+       Non-trivial entries of the prediction Jacobian F (used to propagate P).
+(3.47) Q_k = Δt·diag(q_p², q_p², q_θ², q_s²)
+       Process noise grows with elapsed time; q_p = 20 mm/√s, q_θ = 1°/√s,
+       q_s = 0.01/√s.
+(3.48) u_k = [Δy/300, (y − p̂)/500, Δp̂/300, ΔΔp̂/500, quality(4)]
+       The 12 network inputs — see Part 1.5.
+(3.49) γ_k ∈ (0.35, 1.55)
+       The network output: one gain scale per frame.
+(3.50) d̂_i = √((x − a_ix)² + (y − a_iy)² + h²),  ν_i = d_i − d̂_i
+       Predicted slant range to anchor i and its residual. Anchors with
+       |ν_i| ≥ G = 1200 mm are dropped this frame (outlier gate).
+(3.51) H_i = [(x − a_ix)/d̂_i, (y − a_iy)/d̂_i, 0, 0]
+       Range Jacobian for the slant model.
+(3.52) K = γ_k P Hᵀ (H P Hᵀ + diag(R_i))⁻¹,  x̂ = x̂⁻ + K ν,  P = (I − K H) P⁻
+       Standard Kalman update with the gain scaled by γ_k; R_i = (250 mm)².
+       This single multiplication is where the network acts.
+
+Evaluation metrics (3.7)
+(3.53) e_k = min over route points q of ‖p̂_k − q‖
+       Cross-track error: distance from the estimate to the nearest point of
+       the reference route (along-route error is not measured).
+       RMSE = √mean(e²), P50/P95 = median / 95th percentile, Max, Std (Bảng 8).
+(3.54) τ = argmin_s mean ‖p̂_k − p̂_LSE,k−s‖
+       Lag: number of frames the trajectory must be shifted to best match the
+       (lag-free) LSE track. FusionNet: 2 frames ≈ 0.1 s ≈ 1 cm at 0.1 m/s.
+(3.55) F(ε) = (1/N)·|{k : e_k ≤ ε}|
+       Empirical CDF: share of time the error is below ε. Read up from the
+       x-axis for "% of time under ε", across from the y-axis for P50/P95.
+
+Headline numbers (Chapter V, three runs in room 0, G2 hall)
+-----------------------------------------------------------
+  RMSE  LSE 0.108 m | KF 0.107 m | UKF 0.105 m | FusionNet 0.058 m (−46 %)
+  P95   FusionNet 0.109 m,  max 0.182 m,  lag 2 frames,  2.8 ms/frame on Pi 4.

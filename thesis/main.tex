@@ -1,0 +1,110 @@
+% Khóa luận tốt nghiệp: KalmanNet cho định vị trong nhà UWB.
+% Biên dịch được bằng pdfLaTeX (MiKTeX/TeX Live, gói vntex) hoặc XeLaTeX/Tectonic:
+%   pdflatex main && bibtex main && pdflatex main && pdflatex main
+%   tectonic -X compile main.tex
+\documentclass[13pt,a4paper,oneside]{extreport}
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+  \usepackage{polyglossia}
+  \setdefaultlanguage{vietnamese}
+\else
+  \usepackage[T5]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[vietnamese]{babel}
+  \usepackage{mathptmx}
+\fi
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx,booktabs,multirow,array,longtable}
+\usepackage{caption,subcaption}
+\usepackage{enumitem}
+\usepackage{algorithm,algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage[section]{placeins}   % floats stay inside their own section / chapter
+\renewcommand{\topfraction}{0.85}\renewcommand{\bottomfraction}{0.6}\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}\setcounter{topnumber}{3}\setcounter{bottomnumber}{2}\setcounter{totalnumber}{5}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nottoc]{tocbibind}
+
+\onehalfspacing
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{4pt}
+\graphicspath{{figures/}}
+\captionsetup{font=small,labelsep=colon}
+\captionsetup[figure]{name=Hình}
+\captionsetup[table]{name=Bảng}
+\renewcommand{\listfigurename}{Danh sách hình vẽ}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\algorithmicrequire}{\textbf{Đầu vào:}}
+\renewcommand{\algorithmicensure}{\textbf{Đầu ra:}}
+\floatname{algorithm}{Thuật toán}
+
+% Chương đánh số La Mã, tiêu đề chữ in hoa như mẫu
+\renewcommand{\thechapter}{\Roman{chapter}}
+\counterwithout{figure}{chapter}   % figures numbered 1, 2, ... across the whole thesis
+\counterwithout{table}{chapter}    % tables numbered the same way
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}} % equations (3.21): arabic chapter number
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\makeatletter
+\renewcommand{\thesection}{\@arabic\c@chapter.\@arabic\c@section}
+\makeatother
+\titleformat{\chapter}[hang]{\normalfont\Large\bfseries}{\thechapter\hspace{0.8em}}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.8em}{}
+
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\knet}{KalmanNet}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Bìa
+\pagenumbering{alph}
+\begin{titlepage}
+\begin{center}
+{\large ĐẠI HỌC QUỐC GIA HÀ NỘI}\\[2pt]
+{\large\bfseries TRƯỜNG ĐẠI HỌC CÔNG NGHỆ}\\[3.2cm]
+{\Large\bfseries KHÓA LUẬN TỐT NGHIỆP}\\[1.6cm]
+{\large\bfseries THIẾT KẾ BỘ LỌC KALMAN SỬ DỤNG THUẬT TOÁN HỌC MÁY TỐI ƯU\\[4pt]
+CHO HỆ THỐNG ĐỊNH VỊ SỬ DỤNG CÔNG NGHỆ UWB}\\[3cm]
+\begin{tabular}{@{}l@{\hspace{1em}}l@{\hspace{0.6em}}l@{}}
+Tên sinh viên & : & Nguyễn Minh Đức\\
+Mã sinh viên & : & 22029003\\
+Ngành & : & Công nghệ Kỹ thuật Điện tử viễn thông\\
+Khoa & : & Điện tử viễn thông\\
+Giảng viên hướng dẫn & : & PGS.TS Đinh Thị Thái Mai
+\end{tabular}
+\vfill
+{\large Hà Nội, 2026}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{arabic}
+\listoffigures
+\listoftables
+\input{chapters/abbrev}
+\input{chapters/front}
+\clearpage
+\tableofcontents
+\clearpage
+
+\input{chapters/ch1_intro}
+\input{chapters/ch2_overview}
+\input{chapters/ch3_theory}
+\input{chapters/ch4_method}
+\input{chapters/ch5_experiments}
+\input{chapters/ch6_conclusion}
+\input{chapters/publications}
+
+\bibliographystyle{ieeetr}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,38 @@
+{
+ "amr_warehouse.jpg": {
+  "title": "File:Amazon warehouse robot 2020.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Amazon_warehouse_robot_2020.JPG",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Geni",
+  "credit": "Photo by user:geni",
+  "mime": "image/jpeg"
+ },
+ "amr_generic.png": {
+  "title": "File:Autonomous Mobile Robot AMR.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Autonomous_Mobile_Robot_AMR.png",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "artist": "Rlistmedia",
+  "credit": "Own work",
+  "mime": "image/png"
+ },
+ "raspberry_pi4.jpg": {
+  "title": "File:Raspberry Pi 4 Model B - Top.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Raspberry_Pi_4_Model_B_-_Top.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Laserlicht",
+  "credit": "Own work",
+  "mime": "image/jpeg"
+ },
+ "stm32_bluepill.jpg": {
+  "title": "File:Core Learning Board module Arduino STM32 F103 C8T6.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Core_Learning_Board_module_Arduino_STM32_F103_C8T6.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "artist": "Popolon",
+  "credit": "Own work",
+  "mime": "image/jpeg"
+ }
+}

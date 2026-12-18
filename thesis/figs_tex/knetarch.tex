@@ -1,0 +1,17 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, node distance=7mm,
+  b/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=4pt, fill=green!6},
+  n/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=4pt, fill=green!20, very thick}]
+\node[b] (pred) {Dự đoán\\$\hat{\vect{x}}_{k|k-1} = f(\hat{\vect{x}}_{k-1|k-1})$};
+\node[b, right=14mm of pred] (inn) {Đổi mới\\$\Delta\vect{y}_k = \vect{z}_k - h(\hat{\vect{x}}_{k|k-1})$};
+\node[n, below=of inn] (gru) {Mạng hồi quy (GRU)\\$\vect{K}_k = \mathcal{G}_\phi(\vect{u}_k, \vect{h}_{k-1})$};
+\node[b, below=of pred] (upd) {Cập nhật\\$\hat{\vect{x}}_{k|k} = \hat{\vect{x}}_{k|k-1} + \vect{K}_k\Delta\vect{y}_k$};
+\node[above=7mm of inn] (z) {$\vect{z}_k$};
+\draw[->, thick] (z) -- (inn); \draw[->, thick] (pred) -- (inn); \draw[->, thick] (inn) -- node[right] {đặc trưng $\vect{u}_k$} (gru);
+\draw[->, thick] (gru) -- (upd); \draw[->, thick] (pred) -- (upd);
+\draw[->, thick] (upd.west) -- ++(-6mm,0) |- node[pos=0.25, left] {$k \leftarrow k+1$} (pred.west);
+\end{tikzpicture}
+\caption{Cấu trúc tổng quát của KalmanNet: mạng hồi quy thay thế việc tính hệ số khuếch đại từ $\vect{Q}$ và $\vect{R}$.}
+\label{fig:knetarch}
+\end{figure}

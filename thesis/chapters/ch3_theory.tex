@@ -1,0 +1,593 @@
+\chapter{CƠ SỞ LÝ THUYẾT}\label{ch:theory}
+Chương này trình bày các mô hình và thuật toán làm nền cho khóa luận: mô hình chuyển động của AMR, nguyên lý đo và mô hình khoảng cách UWB, phương pháp LSE, bộ lọc Kalman và Kalman Unscented cùng các phiên bản kết hợp cảm biến được dùng làm phương pháp cơ sở, kiến trúc KalmanNet cùng thuật toán FusionNet được xây dựng cho định vị AMR, và các chỉ số đánh giá.
+
+\section{Mô hình chuyển động của robot vi sai}
+AMR được xét là robot vi sai di chuyển trên mặt phẳng (Hình~\ref{fig:diffdrive}). Gọi $(x, y)$ là vị trí tâm robot, $\theta$ là góc hướng so với trục $x$ của hệ toàn cục, $v$ là vận tốc dài và $\omega$ là vận tốc góc. Với bán kính bánh $r$, khoảng cách hai bánh $b$ và vận tốc góc của hai bánh $\omega_R, \omega_L$:
+\begin{equation}
+v = \frac{r(\omega_R + \omega_L)}{2},\qquad \omega = \frac{r(\omega_R - \omega_L)}{b}.
+\end{equation}
+Động học liên tục của robot có dạng xe một bánh (unicycle):
+\begin{equation}
+\dot{x} = v\cos\theta,\qquad \dot{y} = v\sin\theta,\qquad \dot{\theta} = \omega .
+\end{equation}
+Rời rạc hóa với chu kỳ $\Delta t_k$ và giả thiết $v$, $\theta$ không đổi trong một chu kỳ cho
+\begin{equation}\label{eq:unicycle}
+x_k = x_{k-1} + v_{k-1}\Delta t_k\cos\theta_{k-1},\quad
+y_k = y_{k-1} + v_{k-1}\Delta t_k\sin\theta_{k-1},\quad
+\theta_k = \theta_{k-1} + \omega_{k-1}\Delta t_k .
+\end{equation}
+Trên robot dùng trong khóa luận, vi điều khiển gửi lên vận tốc tính từ encoder (mm/s) và góc hướng từ IMU (độ, đặt về $0$ khi khởi động). Vận tốc encoder có thể sai lệch theo một hệ số tỷ lệ so với vận tốc thật do bán kính bánh xe danh định khác bán kính thực hoặc do cấu hình chương trình nhúng, hệ số này sẽ được đưa vào trạng thái ở Mục~\ref{sec:knet_ours}.
+
+\input{figs_tex/diffdrive}
+
+\uwbrangingtheory
+
+\section{Mô hình đo khoảng cách UWB}\label{sec:rangemodel}
+\subsection{Hình học của phép đo}
+Gọi $\vect{a}_i = (a_{i,x}, a_{i,y})$, $i = 1, \dots, 4$, là tọa độ mặt phẳng của các anchor. Anchor được lắp ở độ cao $z_a$ và tag trên robot ở độ cao $z_t$. Với sàn phẳng, chênh lệch độ cao $h = z_a - z_t$ là hằng số, bằng $1{,}2$~m trong hệ thống của khóa luận. Khoảng cách UWB là khoảng cách nghiêng trong không gian ba chiều:
+\begin{equation}\label{eq:slant}
+r_{i}(\vect{p}) = \sqrt{(x - a_{i,x})^2 + (y - a_{i,y})^2 + h^2} = \sqrt{\rho_i^2(\vect{p}) + h^2},
+\end{equation}
+trong đó $\rho_i(\vect{p}) = \|\vect{p} - \vect{a}_i\|$ là khoảng cách theo phương ngang. Trong thực nghiệm ở Chương~\ref{ch:experiments}, khoảng cách ngang từ robot tới các anchor nằm trong khoảng $0{,}77$ đến $9{,}09$~m.
+
+\subsection{Mô hình sai số}
+Khoảng cách đo được tới anchor $i$ tại bước $k$ được mô hình hóa là
+\begin{equation}\label{eq:range}
+d_{i,k} = r_{i}(\vect{p}_k) + n_{i,k},
+\end{equation}
+gồm hai thành phần:
+\begin{itemize}
+\item \textbf{Khoảng cách hình học} $r_i(\vect{p}_k)$, là đại lượng cần tìm.
+\item \textbf{Nhiễu đo} $n_{i,k}$. Trong điều kiện LOS, nhiễu xấp xỉ Gauss kỳ vọng không với độ lệch chuẩn $\sigma$ cỡ vài centimet. Khi có đa đường hoặc che khuất, xung đầu tiên đến trễ hoặc bị phát hiện nhầm, cộng thêm một sai số dương. Một mô hình thường dùng là hỗn hợp
+\begin{equation}
+p(n) = (1 - \pi)\,\mathcal{N}(n;\, 0, \sigma^2) + \pi\, f_{\mathrm{NLOS}}(n),
+\end{equation}
+với $\pi$ là xác suất một phép đo bị ảnh hưởng và $f_{\mathrm{NLOS}}$ là một phân bố chỉ có giá trị dương, có đuôi dài.
+\end{itemize}
+
+\textbf{Đặc điểm sai số đo trên dữ liệu thực.} Để kiểm tra mô hình, phần dư $d_{i,k} - r_i(\hat{\vect{p}}_k)$ được tính trên dữ liệu thực nghiệm ở Chương~\ref{ch:experiments}, với $\hat{\vect{p}}_k$ là quỹ đạo ước lượng của thuật toán đề xuất, được dùng như một xấp xỉ của vị trí thật. Kết quả ở Bảng~\ref{tab:rangeerr} và Hình~\ref{fig:rangeerr} cho thấy hai điểm. Thứ nhất, độ lệch chuẩn thông thường (87 đến 113~mm) lớn hơn rõ rệt so với độ lệch chuẩn bền vững tính từ trung vị độ lệch tuyệt đối (57 đến 81~mm), dấu hiệu của đuôi nặng. Thứ hai, phân bố lệch về phía dương: hệ số bất đối xứng là $1{,}56$ và độ nhọn là $8{,}6$, so với $0$ và $3$ của phân bố Gauss, và từ 1,4 đến 3,2\% phép đo lệch khỏi trung vị quá $0{,}3$~m. Như vậy, mô hình Gauss đơn thuần không mô tả đủ dữ liệu, và một bộ lọc dùng giả thiết Gauss cần thêm cơ chế xử lý ngoại lai.
+
+\begin{table}[ht]
+\centering
+\caption{Thống kê phần dư khoảng cách theo từng anchor trong thực nghiệm (mm).}
+\label{tab:rangeerr}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Anchor & Std & Std bền vững & Tỷ lệ lệch $> 0{,}3$~m\\
+\midrule
+$A_1$ & 87 & 57 & 1,4\%\\
+$A_2$ & 113 & 81 & 3,2\%\\
+$A_3$ & 105 & 74 & 2,6\%\\
+$A_4$ & 87 & 58 & 1,7\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{range_error.pdf}
+\caption{Phân bố phần dư khoảng cách: (trái) theo từng anchor: (phải) gộp bốn anchor sau khi trừ trung vị, so với phân bố Gauss cùng độ lệch chuẩn bền vững, trục tung theo thang log.}
+\label{fig:rangeerr}
+\end{figure}
+
+\subsection{Đồng bộ thời gian trong một khung đo}
+Tag đo bốn anchor lần lượt, nên bốn khoảng cách của một khung không được đo cùng lúc. Trong thực nghiệm, bốn phép đo của một khung trải trong khoảng 40~ms. Với vận tốc robot tối đa khoảng $0{,}2$~m/s, robot di chuyển dưới 1~cm trong khoảng thời gian này, nhỏ hơn nhiều so với nhiễu đo, nên có thể coi bốn khoảng cách của một khung là đồng thời.
+
+\subsection{Chiếu khoảng cách xuống mặt phẳng}
+Các phương pháp định vị 2D như LSE cần khoảng cách ngang, được suy ra từ khoảng cách đo bằng
+\begin{equation}\label{eq:proj}
+\rho_{i,k} = \sqrt{\max\!\left(d_{i,k}^2 - h^2,\ \epsilon\right)},
+\end{equation}
+với $\epsilon$ nhỏ để tránh căn của số âm khi tag ở gần ngay dưới anchor hoặc khi nhiễu làm $d_{i,k} < h$. Phép chiếu này khuếch đại sai số. Lấy vi phân của~\eqref{eq:proj}:
+\begin{equation}
+\frac{\partial\rho_i}{\partial d_i} = \frac{d_i}{\rho_i} \ge 1,\qquad
+\frac{\partial\rho_i}{\partial h} = -\frac{h}{\rho_i}.
+\end{equation}
+Sai số khoảng cách được nhân với hệ số $d_i/\rho_i$, lớn khi tag ở gần anchor: tại khoảng cách ngang nhỏ nhất trong thực nghiệm ($0{,}77$~m, $d_i \approx 1{,}42$~m) hệ số này là khoảng $1{,}9$, còn ở $9{,}1$~m chỉ là $1{,}01$. Tương tự, một sai số $0{,}1$~m của độ cao $h$ gây sai số $0{,}16$~m trên $\rho_i$ khi tag cách anchor $0{,}77$~m theo phương ngang, nhưng chỉ $0{,}01$~m khi cách $9{,}1$~m. Vì vậy độ cao $h$ cần được xác định chính xác, và các bộ lọc có thể dùng trực tiếp mô hình khoảng cách nghiêng~\eqref{eq:slant} thay vì khoảng cách đã chiếu để tránh khuếch đại này. Thuật toán đề xuất (Mục~\ref{sec:knet_ours}) dùng mô hình nghiêng trong bước cập nhật, còn KF và UKF cơ sở dùng khoảng cách đã chiếu.
+
+\section{Ước lượng bình phương tối thiểu (LSE)}\label{sec:lse}
+\subsection{Bài toán}
+Hình~\ref{fig:trilat} minh họa bài toán: tag nằm tại giao điểm của các đường tròn tâm $\vect{a}_i$, bán kính $\rho_i$. Do có nhiễu, các đường tròn không cắt nhau tại một điểm, và vị trí được tìm bằng cách cực tiểu tổng bình phương phần dư khoảng cách:
+\begin{equation}\label{eq:nls}
+\hat{\vect{p}} = \arg\min_{\vect{p}}\ J(\vect{p}),\qquad J(\vect{p}) = \sum_{i=1}^{4}\left(\|\vect{p} - \vect{a}_i\| - \rho_i\right)^2 .
+\end{equation}
+Nếu nhiễu khoảng cách độc lập, Gauss và cùng phương sai, nghiệm của~\eqref{eq:nls} là ước lượng hợp lý cực đại. Đây là bài toán phi tuyến, hai cách giải được dùng trong khóa luận là tuyến tính hóa đại số và lặp Gauss--Newton.
+
+\input{figs_tex/trilat}
+
+\subsection{Tuyến tính hóa đại số}
+Bình phương phương trình đường tròn của anchor $i$ cho $x^2 + y^2 - 2a_{i,x}x - 2a_{i,y}y + \|\vect{a}_i\|^2 = \rho_i^2$. Số hạng bậc hai $x^2 + y^2$ giống nhau ở mọi anchor, nên lấy hiệu phương trình của anchor $i$ và anchor $j$ sẽ triệt tiêu nó:
+\begin{equation}\label{eq:lse_pair}
+2(a_{i,x} - a_{j,x})\,x + 2(a_{i,y} - a_{j,y})\,y = \rho_j^2 - \rho_i^2 + \|\vect{a}_i\|^2 - \|\vect{a}_j\|^2 .
+\end{equation}
+Với anchor thứ nhất làm tham chiếu, ba phương trình cho $i = 2, 3, 4$ xếp thành hệ $\vect{M}\vect{p} = \vect{c}$:
+\begin{equation}
+\vect{M} = 2\begin{bmatrix} a_{2,x} - a_{1,x} & a_{2,y} - a_{1,y}\\ a_{3,x} - a_{1,x} & a_{3,y} - a_{1,y}\\ a_{4,x} - a_{1,x} & a_{4,y} - a_{1,y} \end{bmatrix},\qquad
+\vect{c} = \begin{bmatrix} \rho_1^2 - \rho_2^2 + \|\vect{a}_2\|^2 - \|\vect{a}_1\|^2\\ \rho_1^2 - \rho_3^2 + \|\vect{a}_3\|^2 - \|\vect{a}_1\|^2\\ \rho_1^2 - \rho_4^2 + \|\vect{a}_4\|^2 - \|\vect{a}_1\|^2 \end{bmatrix}.
+\end{equation}
+Hệ có ba phương trình và hai ẩn, trong đó nghiệm bình phương tối thiểu là
+\begin{equation}
+\hat{\vect{p}}_{\mathrm{LSE}} = (\vect{M}^\top\vect{M})^{-1}\vect{M}^\top\vect{c},
+\end{equation}
+tồn tại khi $\vect{M}$ có hạng 2, tức các anchor không thẳng hàng. Nghiệm có dạng đóng, không cần lặp và không cần giá trị khởi tạo.
+
+\textbf{Tính chất nhiễu.} Phép tuyến tính hóa làm thay đổi cấu trúc nhiễu. Mỗi vế phải chứa $\rho^2$, nên sai số $\delta\rho_i$ trở thành $2\rho_i\,\delta\rho_i$: anchor ở xa có ảnh hưởng nhiễu lớn hơn trong hệ tuyến tính. Ngoài ra, nhiễu của anchor tham chiếu xuất hiện trong cả ba phương trình nên các phương trình tương quan với nhau, và nghiệm phụ thuộc vào việc chọn anchor nào làm tham chiếu. Lập phương trình~\eqref{eq:lse_pair} cho cả sáu cặp anchor đối xử bình đẳng với các anchor. Với bố trí anchor của phòng thực nghiệm, số điều kiện của ma trận hệ số giảm từ $1{,}76$ khi dùng một anchor tham chiếu xuống $1{,}12$ khi dùng sáu cặp. Có thể cải thiện thêm bằng bình phương tối thiểu có trọng số với ma trận trọng số là nghịch đảo hiệp phương sai của $\vect{c}$.
+
+\subsection{Tinh chỉnh Gauss--Newton}
+Nghiệm tuyến tính không cực tiểu đúng hàm mục tiêu~\eqref{eq:nls}. Nghiệm này được tinh chỉnh bằng phương pháp Gauss--Newton. Tại ước lượng hiện tại $\vect{p}^{(m)}$, phần dư và ma trận Jacobian là
+\begin{equation}
+e_i = \|\vect{p}^{(m)} - \vect{a}_i\| - \rho_i,\qquad
+\vect{J} = \begin{bmatrix} \vect{u}_1^\top\\ \vdots\\ \vect{u}_4^\top \end{bmatrix},\qquad
+\vect{u}_i = \frac{\vect{p}^{(m)} - \vect{a}_i}{\|\vect{p}^{(m)} - \vect{a}_i\|},
+\end{equation}
+trong đó $\vect{u}_i$ là vector đơn vị hướng từ anchor $i$ tới tag. Bước cập nhật có giảm chấn là
+\begin{equation}
+\vect{p}^{(m+1)} = \vect{p}^{(m)} - \left(\vect{J}^\top\vect{J} + \lambda\vect{I}\right)^{-1}\vect{J}^\top\vect{e},
+\end{equation}
+với $\lambda = 10^{-4}$ để bảo đảm ma trận khả nghịch. Vòng lặp dừng khi bước cập nhật nhỏ hơn $0{,}05$~mm hoặc sau mười lần lặp. Khi chạy liên tục, nghiệm của khung trước được dùng làm điểm khởi tạo, nên thường chỉ cần vài lần lặp.
+
+\subsection{Ảnh hưởng của môi trường}
+Độ chính xác của nghiệm phụ thuộc vào vị trí tương đối giữa tag và các anchor. Với nhiễu khoảng cách độc lập cùng độ lệch chuẩn $\sigma_\rho$, hiệp phương sai của vị trí xấp xỉ $\sigma_\rho^2(\vect{J}^\top\vect{J})^{-1}$, và hệ số suy giảm độ chính xác theo phương ngang được định nghĩa là
+\begin{equation}
+\mathrm{HDOP} = \sqrt{\mathrm{tr}\!\left[(\vect{J}^\top\vect{J})^{-1}\right]},\qquad \sigma_{\vect{p}} \approx \mathrm{HDOP}\cdot\sigma_\rho .
+\end{equation}
+HDOP nhỏ khi các vector $\vect{u}_i$ trải đều theo nhiều hướng, tức tag nằm bên trong vùng bao bởi các anchor, và lớn khi các anchor gần như thẳng hàng nhìn từ tag. Với bố trí bốn anchor ở bốn góc phòng thực nghiệm, HDOP trên quỹ đạo tham chiếu chỉ từ $1{,}00$ ở giữa các cạnh ngắn đến $1{,}28$ ở giữa các cạnh dài, nơi các anchor nhìn từ tag chủ yếu nằm theo hai hướng, nên hình học khuếch đại nhiễu không đáng kể, sai số của LSE chủ yếu đến từ chính sai số khoảng cách.
+
+\subsection{Hạn chế của LSE}
+LSE không có bộ nhớ: mỗi nghiệm chỉ phụ thuộc vào các khoảng cách hiện tại. Vì vậy LSE không có độ trễ nhưng dao động trực tiếp theo nhiễu đo. LSE cũng không bền vững: chỉ một khoảng cách ngoại lai đã có thể kéo lệch toàn bộ nghiệm, vì hàm mục tiêu bình phương phạt sai số lớn rất mạnh. Các hạn chế này là lý do dùng các bộ lọc ở các mục tiếp theo.
+
+\subsection{Các biến thể LSE trong khóa luận}
+Phương pháp LSE dùng làm phương pháp cơ sở lấy anchor thứ nhất làm tham chiếu và lập ba phương trình~\eqref{eq:lse_pair} cho ba anchor còn lại, không có bước tinh chỉnh phi tuyến. Mỗi khi nhận một khoảng cách mới, nghiệm được tính lại với khoảng cách gần nhất của từng anchor.
+
+\textbf{LSE dùng trong thuật toán đề xuất.} Thuật toán FusionNet dùng một biến thể LSE đầy đủ hơn: phương trình~\eqref{eq:lse_pair} được lập cho cả sáu cặp anchor, rồi nghiệm được tinh chỉnh bằng Gauss--Newton như trên, với điểm khởi đầu là nghiệm của khung trước. Nghiệm này chỉ phục vụ pha khởi tạo và làm đặc trưng đầu vào cho mạng GRU, bước cập nhật vẫn dùng trực tiếp các khoảng cách đo được.
+
+\section{Bộ lọc Kalman}\label{sec:kf}
+\subsection{Mô hình không gian trạng thái}
+Bộ lọc Kalman~\cite{kalman1960} ước lượng đệ quy trạng thái của một hệ động học từ chuỗi phép đo có nhiễu. Hệ được mô tả bởi mô hình không gian trạng thái tuyến tính
+\begin{equation}\label{eq:lgss}
+\vect{x}_k = \vect{F}_k\vect{x}_{k-1} + \vect{w}_{k-1},\qquad
+\vect{z}_k = \vect{H}_k\vect{x}_k + \vect{v}_k,
+\end{equation}
+trong đó $\vect{x}_k \in \mathbb{R}^m$ là trạng thái, $\vect{z}_k \in \mathbb{R}^n$ là phép đo, $\vect{F}_k$ là ma trận chuyển trạng thái, $\vect{H}_k$ là ma trận quan sát, còn $\vect{w}_k \sim \mathcal{N}(\vect{0}, \vect{Q})$ và $\vect{v}_k \sim \mathcal{N}(\vect{0}, \vect{R})$ là nhiễu quá trình và nhiễu đo, độc lập với nhau và độc lập theo thời gian. Với các giả thiết này, phân bố hậu nghiệm của trạng thái là Gauss, và bộ lọc Kalman tính chính xác trung bình $\hat{\vect{x}}_{k|k}$ và hiệp phương sai $\vect{P}_{k|k}$ của nó. Trung bình hậu nghiệm cũng là ước lượng có sai số bình phương trung bình nhỏ nhất (MMSE)~\cite{barshalom2001estimation}.
+
+\subsection{Công thức cơ bản}
+Mỗi chu kỳ gồm hai bước. Bước dự đoán lan truyền ước lượng qua mô hình chuyển động:
+\begin{equation}\label{eq:kf_pred}
+\hat{\vect{x}}_{k|k-1} = \vect{F}_k\hat{\vect{x}}_{k-1|k-1},\qquad
+\vect{P}_{k|k-1} = \vect{F}_k\vect{P}_{k-1|k-1}\vect{F}_k^\top + \vect{Q}.
+\end{equation}
+Bước cập nhật dùng phép đo mới để hiệu chỉnh dự đoán:
+\begin{align}
+\bm{\nu}_k &= \vect{z}_k - \vect{H}_k\hat{\vect{x}}_{k|k-1},\qquad
+\vect{S}_k = \vect{H}_k\vect{P}_{k|k-1}\vect{H}_k^\top + \vect{R},\qquad
+\vect{K}_k = \vect{P}_{k|k-1}\vect{H}_k^\top\vect{S}_k^{-1},\label{eq:kgain}\\
+\hat{\vect{x}}_{k|k} &= \hat{\vect{x}}_{k|k-1} + \vect{K}_k\bm{\nu}_k,\qquad
+\vect{P}_{k|k} = (\vect{I} - \vect{K}_k\vect{H}_k)\vect{P}_{k|k-1}.\label{eq:kf_upd}
+\end{align}
+Đại lượng $\bm{\nu}_k$ là phần dư đổi mới, tức phần thông tin mới mà phép đo mang lại so với dự đoán, và $\vect{S}_k$ là hiệp phương sai của nó. Hệ số khuếch đại $\vect{K}_k$ cân bằng giữa hai nguồn thông tin: khi $\vect{R}$ lớn so với độ bất định của dự đoán, $\vect{K}_k$ nhỏ và bộ lọc tin dự đoán. Khi $\vect{Q}$ lớn, $\vect{P}_{k|k-1}$ lớn, $\vect{K}_k$ lớn và bộ lọc tin phép đo. Vì vậy chất lượng của bộ lọc phụ thuộc trực tiếp vào việc chọn đúng $\vect{Q}$ và $\vect{R}$.
+
+\subsection{Cập nhật tuần tự}
+Khi ma trận $\vect{R}$ chéo, tức các thành phần của phép đo có nhiễu độc lập, một phép cập nhật với vector đo $n$ chiều tương đương với $n$ phép cập nhật vô hướng liên tiếp, mỗi lần một thành phần, trong đó kết quả của lần trước là dự đoán cho lần sau. Với một thành phần đo vô hướng $z$ có hàng quan sát $\vect{h}^\top$ và phương sai $r$, công thức rút gọn thành
+\begin{equation}\label{eq:scalar_upd}
+s = \vect{h}^\top\vect{P}\vect{h} + r,\qquad
+\vect{k} = \vect{P}\vect{h}/s,\qquad
+\hat{\vect{x}} \leftarrow \hat{\vect{x}} + \vect{k}\,(z - \hat{z}),\qquad
+\vect{P} \leftarrow \vect{P} - \vect{k}\vect{k}^\top s,
+\end{equation}
+không cần nghịch đảo ma trận. Cách làm này cho phép xử lý các cảm biến có tần số khác nhau ngay khi phép đo đến.
+
+\subsection{KF kết hợp cảm biến}
+\textbf{Trạng thái và mô hình chuyển động.} Trạng thái gồm vị trí, vận tốc dài và góc hướng, $\vect{x}_k = [x_k,\ y_k,\ v_k,\ \theta_k]^\top$ (mm, mm/s, rad). Giữa hai phép đo, vận tốc và góc hướng được giữ không đổi:
+\begin{equation}\label{eq:kf_model}
+f(\vect{x}) = \begin{bmatrix} x + v\Delta t\cos\theta\\ y + v\Delta t\sin\theta\\ v\\ \theta \end{bmatrix},\qquad
+\vect{F} = \begin{bmatrix} 1 & 0 & \Delta t\cos\theta & -v\Delta t\sin\theta\\ 0 & 1 & \Delta t\sin\theta & v\Delta t\cos\theta\\ 0 & 0 & 1 & 0\\ 0 & 0 & 0 & 1 \end{bmatrix},
+\end{equation}
+với $\Delta t$ là khoảng thời gian từ bản tin trước, giới hạn trong $[0;\ 0{,}5]$~s, và nhiễu quá trình $\vect{Q} = \mathrm{diag}(q_{xy}, q_{xy}, q_v, q_\theta)$ cộng vào mỗi bước.
+
+\textbf{Khởi tạo.} Vị trí ban đầu được đặt tại trọng tâm của bốn anchor, vận tốc và góc hướng bằng $0$, với $\vect{P}_0 = \mathrm{diag}(500^2,\ 500^2,\ 200^2,\ (45^\circ)^2)$. Bộ lọc tự hội tụ về vị trí của robot sau các phép đo đầu tiên.
+
+\textbf{Chu trình xử lý theo sự kiện.} Mỗi bản tin khoảng cách của một anchor là một bước lọc, không chờ đủ bốn anchor. Một bước gồm:
+\begin{enumerate}
+\item dự đoán theo~\eqref{eq:kf_model}
+\item cập nhật tuyến tính vô hướng với vận tốc encoder $v^{\mathrm{enc}}$, quan sát trực tiếp thành phần $v$ với phương sai $r_v$
+\item cập nhật tuyến tính vô hướng với góc hướng IMU $\theta^{\mathrm{imu}}$, quan sát trực tiếp $\theta$ với phương sai $r_\theta$, phần dư góc được quy về $(-\pi, \pi]$
+\item cập nhật vô hướng~\eqref{eq:scalar_upd} với khoảng cách ngang $\rho_i$~\eqref{eq:proj} của anchor vừa đo, hàm đo $h_i(\vect{x}) = \|\vect{p} - \vect{a}_i\|$ và hàng Jacobian
+\begin{equation}\label{eq:kf_hjac}
+\vect{h}_i^\top = \left[\frac{x - a_{i,x}}{\|\vect{p} - \vect{a}_i\|},\ \frac{y - a_{i,y}}{\|\vect{p} - \vect{a}_i\|},\ 0,\ 0\right],
+\end{equation}
+với phương sai $r_{\mathrm{uwb}}$.
+\end{enumerate}
+Cuối mỗi bước, hiệp phương sai được đối xứng hóa và cộng thêm $10^{-9}\vect{I}$ để giữ tính xác định dương. Các tham số đã được chỉnh tay sẵn trong chương trình định vị của robot và được giữ nguyên trong khóa luận, giá trị của chúng được liệt kê ở Bảng~\ref{tab:baseline_params}.
+
+\subsection{Mã giả thuật toán}
+
+\begin{algorithm}[ht]
+\caption{Bộ lọc Kalman}\label{alg:kf}
+\begin{algorithmic}[1]
+\Require Khoảng cách ngang $\rho_i$ của anchor $i$ vừa đo, vận tốc encoder $v^{\mathrm{enc}}$, góc hướng IMU $\theta^{\mathrm{imu}}$, tọa độ anchor, thời điểm $t$, $\vect{Q}$, $r_{\mathrm{uwb}}$, $r_v$, $r_\theta$.
+\Ensure Ước lượng vị trí $[\hat{x}_k,\ \hat{y}_k]^\top$.
+\If{bộ lọc chưa được khởi tạo}
+  \State Đặt $\hat{\vect{x}}$ tại trọng tâm bốn anchor với $v = \theta = 0$ và khởi tạo $\vect{P}_0$ theo Bảng~\ref{tab:baseline_params}.
+\EndIf
+\State Tính $\Delta t = \mathrm{clip}(t - t_{\mathrm{prev}},\ 0,\ 0{,}5)$.
+\State Dự đoán $\hat{\vect{x}}$ và $\vect{P}$ bằng~\eqref{eq:kf_model} và~\eqref{eq:kf_pred}.
+\For{$z \in \{v^{\mathrm{enc}},\ \theta^{\mathrm{imu}}\}$}
+  \State Cập nhật thành phần tương ứng của trạng thái bằng~\eqref{eq:scalar_upd} với phương sai $r_v$ hoặc $r_\theta$, phần dư góc được quy về $(-\pi, \pi]$.
+\EndFor
+\State Tính khoảng cách dự đoán $\hat{\rho}_i = \|\hat{\vect{p}} - \vect{a}_i\|$ và hàng Jacobian $\vect{h}_i$ bằng~\eqref{eq:kf_hjac}.
+\State Cập nhật $\hat{\vect{x}}$ và $\vect{P}$ với $\rho_i$ bằng~\eqref{eq:scalar_upd}, phương sai $r_{\mathrm{uwb}}$.
+\State Đối xứng hóa $\vect{P}$ và cộng thêm $10^{-9}\vect{I}$.
+\State \Return $[\hat{x}_k,\ \hat{y}_k]^\top$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Bộ lọc Kalman Unscented}\label{sec:ukf}
+\subsection{Phép biến đổi Unscented}
+Thay vì tuyến tính hóa hàm phi tuyến, UKF~\cite{julier2004unscented,wan2000ukf} xấp xỉ trực tiếp phân bố của biến sau phép biến đổi. Ý tưởng là chọn một tập nhỏ các điểm, gọi là điểm sigma, có cùng trung bình và hiệp phương sai với phân bố ban đầu, đưa từng điểm qua hàm phi tuyến rồi tính lại trung bình và hiệp phương sai từ các điểm đã biến đổi. Với trạng thái $n$ chiều, trung bình $\hat{\vect{x}}$, hiệp phương sai $\vect{P}$ và phân rã Cholesky $(n + \lambda)\vect{P} = \vect{L}\vect{L}^\top$, tập $2n + 1$ điểm sigma là
+\begin{equation}\label{eq:ukf_sigma}
+\bm{\chi}_0 = \hat{\vect{x}},\qquad
+\bm{\chi}_i = \hat{\vect{x}} + \vect{L}_{:,i},\qquad
+\bm{\chi}_{n+i} = \hat{\vect{x}} - \vect{L}_{:,i},\qquad i = 1, \dots, n,
+\end{equation}
+với tham số tỷ lệ $\lambda = \alpha^2(n + \kappa) - n$ và các trọng số
+\begin{equation}\label{eq:ukf_w}
+W^m_0 = \frac{\lambda}{n + \lambda},\qquad
+W^c_0 = W^m_0 + 1 - \alpha^2 + \beta,\qquad
+W^m_i = W^c_i = \frac{1}{2(n + \lambda)},\quad i = 1, \dots, 2n.
+\end{equation}
+Ba hằng số có vai trò riêng: $\alpha$ quyết định độ trải của các điểm quanh trung bình, $\kappa$ là tham số tỷ lệ phụ, và $\beta$ đưa thông tin về bậc cao của phân bố vào trọng số hiệp phương sai, với $\beta = 2$ tối ưu cho phân bố Gauss. Phép biến đổi Unscented cho trung bình và hiệp phương sai chính xác đến bậc hai của khai triển Taylor với phân bố Gauss, tốt hơn tuyến tính hóa bậc nhất bằng ma trận Jacobian, trong khi chi phí tính toán cùng bậc và không cần tính Jacobian~\cite{julier2004unscented}.
+
+\subsection{Thuật toán UKF}
+Bước dự đoán đưa các điểm sigma qua mô hình chuyển động:
+\begin{equation}\label{eq:ukf_pred}
+\bm{\chi}^*_i = f(\bm{\chi}_i),\qquad
+\hat{\vect{x}}_{k|k-1} = \sum_{i=0}^{2n} W^m_i\bm{\chi}^*_i,\qquad
+\vect{P}_{k|k-1} = \sum_{i=0}^{2n} W^c_i\left(\bm{\chi}^*_i - \hat{\vect{x}}_{k|k-1}\right)\left(\bm{\chi}^*_i - \hat{\vect{x}}_{k|k-1}\right)^\top + \vect{Q}.
+\end{equation}
+Bước cập nhật tạo lại các điểm sigma từ $\hat{\vect{x}}_{k|k-1}$ và $\vect{P}_{k|k-1}$, đưa chúng qua hàm đo $\bm{\zeta}_i = h(\bm{\chi}_i)$, rồi tính phép đo dự đoán và các hiệp phương sai
+\begin{equation}\label{eq:ukf_stats}
+\hat{\vect{z}}_k = \sum_{i=0}^{2n} W^m_i\bm{\zeta}_i,\qquad
+\vect{P}_{zz} = \sum_{i=0}^{2n} W^c_i(\bm{\zeta}_i - \hat{\vect{z}}_k)(\bm{\zeta}_i - \hat{\vect{z}}_k)^\top + \vect{R},\qquad
+\vect{P}_{xz} = \sum_{i=0}^{2n} W^c_i(\bm{\chi}_i - \hat{\vect{x}}_{k|k-1})(\bm{\zeta}_i - \hat{\vect{z}}_k)^\top .
+\end{equation}
+Trạng thái và hiệp phương sai được cập nhật theo
+\begin{equation}
+\vect{K}_k = \vect{P}_{xz}\vect{P}_{zz}^{-1},\qquad
+\hat{\vect{x}}_{k|k} = \hat{\vect{x}}_{k|k-1} + \vect{K}_k(\vect{z}_k - \hat{\vect{z}}_k),\qquad
+\vect{P}_{k|k} = \vect{P}_{k|k-1} - \vect{K}_k\vect{P}_{zz}\vect{K}_k^\top .
+\end{equation}
+So với bộ lọc Kalman, $\vect{P}_{xz}$ đóng vai trò của $\vect{P}\vect{H}^\top$ và $\vect{P}_{zz}$ đóng vai trò của $\vect{S}_k$, khi các hàm là tuyến tính, UKF cho kết quả trùng với bộ lọc Kalman.
+
+\subsection{Nhiễu cộng và chi phí tính toán}
+Các công thức trên dùng dạng nhiễu cộng: nhiễu quá trình và nhiễu đo không được đưa vào điểm sigma mà được cộng trực tiếp, $\vect{Q}$ vào hiệp phương sai dự đoán và $\vect{R}$ vào $\vect{P}_{zz}$. Dạng này đủ khi nhiễu tác động tuyến tính lên trạng thái và phép đo, như trong mô hình chuyển động và mô hình khoảng cách của khóa luận, và giữ số điểm sigma ở $2n + 1$ thay vì phải tăng chiều trạng thái để chứa cả các biến nhiễu. Mỗi chu kỳ UKF cần hai phân rã Cholesky của ma trận $n \times n$ (một cho bước dự đoán, một cho bước cập nhật) và $2n + 1$ lần tính mỗi hàm $f$ và $h$. Với trạng thái bốn chiều của các phương pháp cơ sở, mỗi bước dùng chín điểm sigma. Chi phí này cao hơn KF, vốn chỉ cần một Jacobian, nhưng vẫn rất nhỏ với kích thước trạng thái như vậy.
+
+\subsection{Cập nhật với một phép đo vô hướng}
+Khi mỗi lần chỉ có một khoảng cách $z$ của một anchor, $\bm{\zeta}_i$ và $\hat{z}$ là số, $P_{zz}$ là phương sai vô hướng và $\vect{P}_{xz}$ là một vector cột. Bước cập nhật trở thành
+\begin{equation}\label{eq:ukf_scalar}
+\vect{k} = \vect{P}_{xz} / P_{zz},\qquad
+\hat{\vect{x}}_{k|k} = \hat{\vect{x}}_{k|k-1} + \vect{k}\,(z - \hat{z}),\qquad
+\vect{P}_{k|k} = \vect{P}_{k|k-1} - \vect{P}_{xz}\vect{P}_{xz}^\top / P_{zz},
+\end{equation}
+có cùng dạng với cập nhật vô hướng~\eqref{eq:scalar_upd} của bộ lọc Kalman, với $\vect{P}_{xz}$ thay cho $\vect{P}\vect{h}$ và $P_{zz}$ thay cho $s$. Như vậy, UKF có thể xử lý từng bản tin khoảng cách ngay khi đến mà không cần nghịch đảo ma trận.
+
+\subsection{Ổn định số}
+Phân rã Cholesky đòi hỏi $\vect{P}$ đối xứng và xác định dương. Do sai số làm tròn, sau nhiều bước cập nhật $\vect{P}$ có thể mất tính đối xứng hoặc có trị riêng âm rất nhỏ, vì vậy trước khi phân rã, $\vect{P}$ được đối xứng hóa và cộng thêm một lượng nhỏ $\varepsilon\vect{I}$. Lựa chọn $\alpha$ cũng ảnh hưởng tới tính ổn định. Với $\alpha = 10^{-3}$, $\kappa = 0$ và $n = 4$, ta có $n + \lambda = \alpha^2 n = 4 \times 10^{-6}$, nên các điểm sigma chỉ cách trung bình $\sqrt{n + \lambda} = 0{,}002$ lần độ lệch chuẩn, trọng số trung tâm $W^m_0 \approx -10^6$ và các trọng số còn lại $W^m_i = 1{,}25 \times 10^5$. Trung bình và hiệp phương sai khi đó được tính từ hiệu của các số rất lớn, và xấp xỉ Unscented gần như trùng với tuyến tính hóa tại trung bình.
+
+\subsection{Ưu điểm và hạn chế}
+So với KF mở rộng, UKF không cần tính Jacobian, nên dễ áp dụng cho mô hình phức tạp, và xấp xỉ trung bình, hiệp phương sai chính xác hơn khi hàm phi tuyến mạnh trong phạm vi độ bất định của trạng thái. Tuy vậy, UKF vẫn giữ các giả thiết của bộ lọc Kalman: nhiễu Gauss, độc lập và có hiệp phương sai $\vect{Q}$, $\vect{R}$ đã biết. Bước cập nhật vẫn là cực tiểu sai số bình phương, nên một khoảng cách ngoại lai kéo ước lượng theo tỷ lệ với độ lớn của nó, và độ chính xác phụ thuộc trực tiếp vào việc chỉnh $\vect{Q}$, $\vect{R}$. Với bài toán định vị UWB trong nhà, nơi khoảng cách từ tag tới anchor đủ lớn để hàm đo gần tuyến tính trong phạm vi độ bất định của vị trí, ưu điểm về độ chính xác xấp xỉ của UKF so với KF thường nhỏ, khác biệt giữa hai bộ lọc chủ yếu đến từ bộ tham số nhiễu.
+
+\subsection{UKF kết hợp cảm biến}
+Phương pháp UKF cơ sở là bộ lọc SF-UKF trong chương trình định vị có sẵn trên robot. Bộ lọc dùng cùng trạng thái $\vect{x}_k = [x_k, y_k, v_k, \theta_k]^\top$ ($n = 4$), cùng mô hình chuyển động~\eqref{eq:kf_model}, cùng cách khởi tạo tại trọng tâm anchor và cùng cách xử lý theo từng bản tin như KF cơ sở. Một bước gồm:
+\begin{enumerate}
+\item dự đoán Unscented: chín điểm sigma được đưa qua~\eqref{eq:kf_model}, rồi trung bình và hiệp phương sai được tính lại, cộng $\vect{Q}$
+\item cập nhật tuyến tính vô hướng với vận tốc encoder và góc hướng IMU như ở KF, vì hai phép đo này quan sát trực tiếp một thành phần trạng thái
+\item cập nhật Unscented với khoảng cách ngang $\rho_i$ của anchor vừa đo: chín điểm sigma mới được tạo từ kết quả bước 2, đưa qua $h_i(\vect{x}) = \|\vect{p} - \vect{a}_i\|$, rồi trạng thái được cập nhật bằng $\vect{P}_{xz}$ và $P_{zz} + r_{\mathrm{uwb}}$, ở đây đều là đại lượng vô hướng hoặc vector vì mỗi lần chỉ có một khoảng cách.
+\end{enumerate}
+Các hằng số Unscented là $(\alpha, \beta, \kappa) = (10^{-3}, 2, 0)$. Với $\alpha$ nhỏ như vậy, các điểm sigma nằm rất gần trung bình, nên xấp xỉ Unscented gần với tuyến tính hóa tại trung bình. Khác biệt với KF chủ yếu đến từ bộ tham số nhiễu được chỉnh riêng. Các tham số được giữ nguyên như đã chỉnh sẵn (Bảng~\ref{tab:baseline_params}).
+
+\begin{table}[ht]
+\centering
+\caption{Tham số của KF và UKF cơ sở trong chương trình định vị có sẵn (đơn vị mm, mm/s, rad).}
+\label{tab:baseline_params}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Nhóm & Tham số & KF & UKF\\
+\midrule
+\multirow{3}{*}{Nhiễu quá trình} & $q_{xy}$ (mm$^2$) & $6{,}96$ & $4{,}26 \times 10^{-4}$\\
+ & $q_v$ ((mm/s)$^2$) & $10{,}5$ & $106{,}1$\\
+ & $q_\theta$ (rad$^2$) & $3{,}21 \times 10^{-3}$ & $0{,}205$\\
+\midrule
+\multirow{3}{*}{Nhiễu đo} & $r_{\mathrm{uwb}}$ (mm$^2$) & $75{,}4$ & $20{,}4$\\
+ & $r_v$ ((mm/s)$^2$) & $18{,}0$ & $12{,}7$\\
+ & $r_\theta$ (rad$^2$) & $6{,}99$ & $10{,}0$\\
+\midrule
+Unscented & $(\alpha, \beta, \kappa)$ & -- & $(10^{-3}, 2, 0)$\\
+Khởi tạo & $\vect{P}_0$ & \multicolumn{2}{c}{$\mathrm{diag}(500^2, 500^2, 200^2, (45^\circ)^2)$}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:baseline_params} cho thấy một số đặc điểm của bộ tham số đã được chỉnh. Phương sai nhiễu đo khoảng cách rất nhỏ (độ lệch chuẩn tương ứng chỉ khoảng 9~mm với KF và 5~mm với UKF), nhỏ hơn nhiều so với sai số khoảng cách thực tế cỡ $0{,}1$~m (Mục~\ref{sec:rangemodel}) kết hợp với việc cập nhật sau mỗi bản tin, hai bộ lọc tin phép đo UWB rất nhiều, nên quỹ đạo của chúng bám sát phép đo và gần như không có độ trễ. Ngược lại, phương sai đo góc hướng rất lớn, nên góc hướng IMU gần như không được dùng. Đây là các giá trị tối ưu cho điều kiện lúc chúng được chỉnh. Khi điều kiện thay đổi, chúng không còn phù hợp, như kết quả ở Chương~\ref{ch:experiments} cho thấy.
+
+\subsection{Mã giả thuật toán}
+
+\begin{algorithm}[ht]
+\caption{Bộ lọc Unscented Kalman}\label{alg:ukf}
+\begin{algorithmic}[1]
+\Require Khoảng cách ngang $\rho_i$ của anchor $i$ vừa đo, vận tốc encoder $v^{\mathrm{enc}}$, góc hướng IMU $\theta^{\mathrm{imu}}$, tọa độ anchor, thời điểm $t$, $\vect{Q}$, $r_{\mathrm{uwb}}$, $r_v$, $r_\theta$, tham số Unscented $(\alpha, \beta, \kappa)$.
+\Ensure Ước lượng vị trí $[\hat{x}_k,\ \hat{y}_k]^\top$.
+\If{bộ lọc chưa được khởi tạo}
+  \State Đặt $\hat{\vect{x}}$ tại trọng tâm bốn anchor với $v = \theta = 0$ và khởi tạo $\vect{P}_0$ theo Bảng~\ref{tab:baseline_params}.
+\EndIf
+\State Tính $\Delta t = \mathrm{clip}(t - t_{\mathrm{prev}},\ 0,\ 0{,}5)$.
+\State Tạo $2n + 1 = 9$ điểm sigma từ $\hat{\vect{x}}$, $\vect{P}$ bằng~\eqref{eq:ukf_sigma} với trọng số~\eqref{eq:ukf_w}.
+\State Đưa các điểm sigma qua~\eqref{eq:kf_model} và tính $\hat{\vect{x}}^-$, $\vect{P}^-$ bằng~\eqref{eq:ukf_pred}. \Comment{Dự đoán Unscented}
+\For{$z \in \{v^{\mathrm{enc}},\ \theta^{\mathrm{imu}}\}$}
+  \State Cập nhật thành phần tương ứng của trạng thái bằng~\eqref{eq:scalar_upd} với phương sai $r_v$ hoặc $r_\theta$, như ở bộ lọc Kalman.
+\EndFor
+\State Đối xứng hóa $\vect{P}$, cộng thêm $10^{-9}\vect{I}$ và tạo lại các điểm sigma quanh $\hat{\vect{x}}$.
+\State Đưa các điểm sigma qua $h_i(\vect{x}) = \|\vect{p} - \vect{a}_i\|$ và tính $\hat{z}$, $P_{zz}$, $\vect{P}_{xz}$ bằng~\eqref{eq:ukf_stats} với $\vect{R} = r_{\mathrm{uwb}}$.
+\State Cập nhật $\hat{\vect{x}}$ và $\vect{P}$ với $\rho_i$ bằng~\eqref{eq:ukf_scalar}.
+\State Đối xứng hóa $\vect{P}$ và cộng thêm $10^{-9}\vect{I}$.
+\State \Return $[\hat{x}_k,\ \hat{y}_k]^\top$
+\end{algorithmic}
+\end{algorithm}
+
+\section{KalmanNet}\label{sec:knet}
+\subsection{Ý tưởng}
+Bộ lọc Kalman và các biến thể của nó là bộ ước lượng dựa trên mô hình: chúng cần biết đầy đủ mô hình không gian trạng thái, gồm hàm chuyển trạng thái $f$, hàm quan sát $h$ và thống kê nhiễu $\vect{Q}$, $\vect{R}$. Trong hệ số khuếch đại~\eqref{eq:kgain}, $\vect{Q}$ và $\vect{R}$ quyết định mức tin cậy giữa dự đoán và phép đo. Khi chúng không đúng với dữ liệu, hệ số khuếch đại sai lệch và ước lượng mất tối ưu. Để khắc phục hạn chế này bằng học máy có hai hướng. Hướng thứ nhất dùng mạng nơ-ron học trực tiếp ánh xạ từ chuỗi phép đo sang vị trí. Cách này không cần mô hình, nhưng cần nhiều dữ liệu có nhãn, khó diễn giải và dễ hỏng khi gặp dữ liệu khác với dữ liệu huấn luyện. Hướng thứ hai giữ nguyên cấu trúc bộ lọc và chỉ học phần khó mô hình hóa nhất.
+
+KalmanNet~\cite{revach2022kalmannet} thuộc hướng thứ hai, dành cho các hệ có mô hình được biết một phần. Bộ lọc giữ nguyên bước dự đoán và cấu trúc cập nhật của bộ lọc Kalman:
+\begin{equation}
+\hat{\vect{x}}_{k|k-1} = f(\hat{\vect{x}}_{k-1|k-1}),\qquad
+\hat{\vect{x}}_{k|k} = \hat{\vect{x}}_{k|k-1} + \vect{K}_k\,\Delta\vect{y}_k,\qquad
+\Delta\vect{y}_k = \vect{z}_k - h(\hat{\vect{x}}_{k|k-1}),
+\end{equation}
+nhưng thay việc tính $\vect{K}_k$ từ $\vect{Q}$, $\vect{R}$ và hiệp phương sai $\vect{P}$ bằng một mạng nơ-ron hồi quy GRU~\cite{cho2014gru}, $\vect{K}_k = \mathcal{G}_\phi(\vect{u}_k, \vect{h}_{k-1})$, với tham số $\phi$, đặc trưng đầu vào $\vect{u}_k$ và trạng thái ẩn $\vect{h}_{k-1}$. Trạng thái ẩn đóng vai trò bộ nhớ, thay cho các mô-men bậc hai mà bộ lọc Kalman theo dõi một cách tường minh. Các đặc trưng đầu vào gồm hiệu giữa hai phép đo liên tiếp, phần dư đổi mới và các hiệu ước lượng (Mục~\ref{sec:knet_feat}), nên mạng học được cách cân bằng giữa dự đoán và phép đo trực tiếp từ dữ liệu mà không cần biết thống kê nhiễu. Nhờ chỉ học phần khó mô hình hóa nhất là hệ số khuếch đại, KalmanNet cần ít dữ liệu hơn mạng học sâu thuần túy và vẫn giữ được tính diễn giải của bộ lọc Kalman. KalmanNet được chứng minh hiệu quả với các hệ có mô hình chưa đầy đủ hoặc có nhiễu sai lệch so với giả định~\cite{revach2022kalmannet}, cũng là đặc điểm của bài toán định vị UWB trong nhà. Cấu trúc tổng quát được thể hiện ở Hình~\ref{fig:knetarch}.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{photos/kalmannet_block.png}
+\caption{Sơ đồ khối của KalmanNet: mạng nơ-ron hồi quy tính hệ số khuếch đại $\vect{K}_t$ từ các đặc trưng hiệu, thay cho việc tính từ $\vect{Q}$ và $\vect{R}$ (theo~\cite{revach2022kalmannet}).}
+\label{fig:knetarch}
+\end{figure}
+
+\subsection{Đặc trưng đầu vào}\label{sec:knet_feat}
+Việc tính hệ số khuếch đại phụ thuộc vào thống kê của nhiễu quá trình và nhiễu đo, vốn chưa biết. Vì vậy mạng cần các đầu vào phản ánh những thống kê này. KalmanNet đề xuất bốn đặc trưng dạng hiệu~\cite{revach2022kalmannet}:
+\begin{itemize}
+\item \textbf{F1, hiệu phép đo:} $\Delta\tilde{\vect{y}}_k = \vect{z}_k - \vect{z}_{k-1}$
+\item \textbf{F2, hiệu đổi mới:} $\Delta\vect{y}_k = \vect{z}_k - h(\hat{\vect{x}}_{k|k-1})$
+\item \textbf{F3, hiệu tiến hóa:} $\Delta\tilde{\vect{x}}_k = \hat{\vect{x}}_{k|k} - \hat{\vect{x}}_{k-1|k-1}$, hiệu giữa hai ước lượng hậu nghiệm liên tiếp (tại bước $k$ dùng giá trị của bước $k-1$)
+\item \textbf{F4, hiệu cập nhật:} $\Delta\hat{\vect{x}}_k = \hat{\vect{x}}_{k|k} - \hat{\vect{x}}_{k|k-1}$, hiệu giữa ước lượng hậu nghiệm và dự đoán (tại bước $k$ dùng giá trị của bước $k-1$).
+\end{itemize}
+F1 và F3 mang thông tin về quá trình tiến hóa của trạng thái, còn F2 và F4 mang thông tin về độ bất định của ước lượng. Phép lấy hiệu loại bỏ phần có thể dự đoán được, nên chuỗi đặc trưng chủ yếu phản ánh thống kê nhiễu mà mạng cần học. Theo thực nghiệm của các tác giả, tổ hợp phù hợp phụ thuộc vào từng bài toán, trong đó $\{\mathrm{F1}, \mathrm{F2}, \mathrm{F4}\}$ và $\{\mathrm{F1}, \mathrm{F3}, \mathrm{F4}\}$ thường cho kết quả tốt.
+
+\subsection{Kiến trúc mạng}
+KalmanNet có hai kiến trúc~\cite{revach2022kalmannet}. \textbf{Kiến trúc 1} dùng một lớp kết nối đầy đủ ở đầu vào, một hoặc nhiều lớp GRU có kích thước trạng thái ẩn là bội của $m^2 + n^2$, tức số chiều của các mô-men bậc hai cần theo dõi, và một lớp kết nối đầy đủ ở đầu ra với $m \cdot n$ nơ-ron cho hệ số khuếch đại $\vect{K}_k \in \mathbb{R}^{m \times n}$, với $m$ là số chiều trạng thái và $n$ là số chiều phép đo. Kiến trúc này không gán ý nghĩa cụ thể cho trạng thái ẩn và cần nhiều tham số. Hình~\ref{fig:knetarch1} minh họa kiến trúc này. \textbf{Kiến trúc 2} tách mạng thành ba GRU riêng, lần lượt theo dõi hiệp phương sai nhiễu quá trình, hiệp phương sai dự đoán và hiệp phương sai đổi mới, bám sát cấu trúc của bộ lọc Kalman hơn và cần ít tham số hơn.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\textwidth]{photos/kalmannet_arch1.png}
+\caption{Kiến trúc 1 của KalmanNet: lớp kết nối đầy đủ ở đầu vào, lớp GRU và lớp kết nối đầy đủ ở đầu ra sinh hệ số khuếch đại, với đầu vào là các đặc trưng F2 và F4 (theo~\cite{revach2022kalmannet}).}
+\label{fig:knetarch1}
+\end{figure}
+
+Đơn vị GRU~\cite{cho2014gru} là thành phần hồi quy của cả hai kiến trúc. GRU~\cite{cho2014gru} là đơn vị hồi quy có hai cổng. Với đầu vào $\vect{u}_k$ và trạng thái $\vect{h}_{k-1}$:
+\begin{align}
+\vect{r}_k &= \sigma(\vect{W}_r\vect{u}_k + \vect{U}_r\vect{h}_{k-1} + \vect{c}_r),\qquad
+\vect{z}^{g}_k = \sigma(\vect{W}_z\vect{u}_k + \vect{U}_z\vect{h}_{k-1} + \vect{c}_z),\\
+\tilde{\vect{h}}_k &= \tanh\!\left(\vect{W}_h\vect{u}_k + \vect{r}_k \odot (\vect{U}_h\vect{h}_{k-1} + \vect{c}_{h,2}) + \vect{c}_{h,1}\right),\qquad
+\vect{h}_k = (1 - \vect{z}^{g}_k) \odot \tilde{\vect{h}}_k + \vect{z}^{g}_k \odot \vect{h}_{k-1},
+\end{align}
+với $\sigma$ là hàm sigmoid và $\odot$ là phép nhân từng phần tử. Cổng cập nhật $\vect{z}^{g}_k$ quyết định giữ lại bao nhiêu thông tin cũ, cổng đặt lại $\vect{r}_k$ quyết định bỏ qua bao nhiêu trạng thái quá khứ khi tạo thông tin mới.
+
+\subsection{Huấn luyện}
+KalmanNet được huấn luyện có giám sát, đầu cuối qua cả chuỗi lọc. Với $N$ quỹ đạo có nhãn trạng thái $\vect{x}^\star_k$, mỗi quỹ đạo dài $T$ bước, hàm mất mát là sai số bình phương trung bình có điều chuẩn~\cite{revach2022kalmannet}:
+\begin{equation}
+\ell(\phi) = \frac{1}{T}\sum_{k=1}^{T}\left\|\hat{\vect{x}}_{k|k}(\phi) - \vect{x}^\star_k\right\|^2 + \lambda_\phi\|\phi\|^2,
+\end{equation}
+với $\lambda_\phi$ là hệ số điều chuẩn. Vì $\hat{\vect{x}}_{k|k}$ phụ thuộc vào $\vect{K}_k$ qua phép cập nhật khả vi, gradient của hàm mất mát được lan truyền ngược qua cả bước lọc tới tham số mạng bằng thuật toán lan truyền ngược theo thời gian (BPTT). Các tác giả xét ba cách: BPTT trên toàn quỹ đạo, BPTT cắt ngắn trên các đoạn quỹ đạo, và một biến thể cắt ngắn khác. Cách được khuyến nghị là khởi động bằng BPTT cắt ngắn rồi tinh chỉnh trên quỹ đạo đầy đủ. Tham số được tối ưu bằng Adam~\cite{kingma2015adam}. Sau khi huấn luyện, mạng chạy nhân quả: hệ số khuếch đại tại bước $k$ chỉ phụ thuộc phép đo đến thời điểm $k$.
+
+\subsection{Hạn chế của các phương pháp cơ sở}\label{sec:knet_motiv}
+Khi phân tích dữ liệu thực nghiệm của hệ thống, có thể thấy tham số chỉnh tay chỉ đúng cho một môi trường. Các ma trận nhiễu của KF và UKF được chỉnh cho một phòng và một cấu hình, khi anchor được bố trí lại hoặc tốc độ lấy mẫu thay đổi, độ chính xác của chúng giảm.
+
+
+\subsection{Ý tưởng đề xuất}
+Thuật toán đề xuất, gọi là FusionNet, giữ khung KalmanNet: dự đoán theo mô hình chuyển động đã biết và cập nhật với hệ số khuếch đại có sự tham gia của mạng GRU. Để xử lý hai hiện tượng trên, trạng thái được mở rộng với hệ số vận tốc, để bộ lọc tự ước lượng nó khi chạy thay vì cố định trước.
+
+\subsection{Đóng góp}
+So với KalmanNet, FusionNet có ba điểm khác: (i) hệ số khuếch đại được tính theo công thức Kalman rồi được mạng GRU điều chỉnh bằng một hệ số $\gamma_k$, thay vì mạng sinh trực tiếp toàn bộ ma trận khuếch đại, giúp bộ lọc ổn định khi chạy trên dữ liệu khác với dữ liệu huấn luyện, (ii) trạng thái chứa hệ số vận tốc, (iii) pha khởi tạo theo LSE khi robot đứng yên.
+
+Các mục tiếp theo trình bày chi tiết từng thành phần, sơ đồ khối tổng hợp các thành phần này được trình bày ở Mục~\ref{sec:knet_block}.
+
+\subsection{Mô hình trạng thái của bộ lọc đề xuất}\label{sec:knet_ours}
+Trong nghiên cứu trước của tác giả~\cite{duc2026atc}, KalmanNet theo kiến trúc 1 với các đặc trưng F1 đến F4 được áp dụng trực tiếp lên vị trí LSE của hệ thống UWB, không dùng odometry, và giảm sai số so với LSE và bộ lọc Kalman thông thường. Khóa luận này mở rộng hướng tiếp cận đó theo ba điểm: dùng mô hình chuyển động có odometry, cập nhật trực tiếp với khoảng cách nghiêng thay vì vị trí LSE, và mở rộng trạng thái với hệ số hiệu chỉnh vận tốc encoder.
+
+Trạng thái của bộ lọc đề xuất có bốn thành phần:
+\begin{equation}
+\vect{x}_k = [x_k,\ y_k,\ \theta_k,\ s_k]^\top,
+\end{equation}
+trong đó $(x_k, y_k)$ là vị trí (mm), $\theta_k$ là góc hướng (rad) và $s_k$ là hệ số giữa vận tốc thật và vận tốc encoder.
+
+\subsection{Pha khởi tạo}
+Khi nhận khung đầu tiên, vị trí được đặt bằng nghiệm LSE, góc hướng bằng góc hướng xuất phát của cấu hình ($\theta_0 = 0$, robot quay theo cạnh đầu của quỹ đạo), và $s_0$ bằng giá trị cấu hình. Hệ số $s_k$ là tỷ số giữa hai vận tốc nên không có đơn vị. Trong thực nghiệm của khóa luận, $s_0 = 0{,}45$: khi để bộ lọc tự ước lượng trên các lần chạy ở phòng thực nghiệm, $s_k$ hội tụ về khoảng $0{,}43$--$0{,}47$, tức vận tốc encoder lớn hơn vận tốc thật khoảng $2{,}2$ lần. Chọn $s_0$ gần giá trị này giúp dự đoán đúng ngay từ những giây đầu, khi $s_k$ chưa kịp hội tụ. Hiệp phương sai ban đầu là
+\begin{equation}\label{eq:kn_p0}
+\vect{P}_0 = \mathrm{diag}\!\left(200^2,\ 200^2,\ (40^\circ)^2,\ 0{,}1^2\right).
+\end{equation}
+Chừng nào vận tốc encoder chưa vượt $1$~mm/s, robot được coi là đứng yên. Trong khoảng này, vị trí là trung bình cộng dồn của các nghiệm LSE (sau năm nghiệm đầu, nghiệm cách trung bình quá 1~m bị bỏ qua). Khi robot bắt đầu chuyển động, phương sai của vị trí trong $\vect{P}$ được đặt lại về $100^2$~mm$^2$, rồi bộ lọc chuyển sang chu trình dự đoán và cập nhật.
+
+\subsection{Bước dự đoán theo odometry}
+Với vận tốc encoder $u_k = \max(0, v^{\mathrm{enc}}_k)$, khoảng thời gian $\Delta t_k$ giới hạn trong $[0{,}001;\ 0{,}2]$~s và độ thay đổi góc hướng IMU $\Delta\theta^{\mathrm{imu}}_k$ (quy về $(-\pi, \pi]$):
+\begin{equation}\label{eq:kn_pred}
+\begin{aligned}
+x_{k|k-1} &= x_{k-1} + s_{k-1}u_k\Delta t_k\cos\theta_{k-1}, &
+y_{k|k-1} &= y_{k-1} + s_{k-1}u_k\Delta t_k\sin\theta_{k-1},\\
+\theta_{k|k-1} &= \theta_{k-1} + \Delta\theta^{\mathrm{imu}}_k, &
+s_{k|k-1} &= s_{k-1}.
+\end{aligned}
+\end{equation}
+Ba đại lượng đầu vào của bước dự đoán được xử lý trước như sau:
+\begin{itemize}
+\item $\Delta t_k = \mathrm{clip}(t_k - t_{k-1},\ 0{,}001,\ 0{,}2)$~s: khoảng thời gian giữa hai khung được giới hạn dưới ở $1$~ms để tránh bước dự đoán bằng không hoặc âm khi hai khung có cùng dấu thời gian, và giới hạn trên ở $0{,}2$~s để một lần mất dữ liệu dài không tạo ra một bước dự đoán quá lớn, vì khi đó vận tốc và góc hướng không còn đúng cho cả khoảng thời gian.
+\item $\Delta\theta^{\mathrm{imu}}_k = \theta^{\mathrm{imu}}_k - \theta^{\mathrm{imu}}_{k-1}$ được quy về $(-\pi, \pi]$: góc IMU được báo trong khoảng $(-180^\circ, 180^\circ]$, nên khi robot quay qua mốc $\pm 180^\circ$, hiệu trực tiếp có thể là $-358^\circ$ thay vì $+2^\circ$, phép quy về $(-\pi, \pi]$ trả lại đúng góc quay nhỏ giữa hai khung.
+\item $u_k = \max(0, v^{\mathrm{enc}}_k)$: robot chỉ chạy tiến theo quỹ đạo, nên vận tốc encoder âm, chủ yếu là các giá trị nhỏ vài mm/s khi robot dừng hoặc quay tại chỗ, được coi là nhiễu và đặt bằng $0$, để bộ lọc không dịch vị trí lùi lại.
+\end{itemize}
+Chỉ độ thay đổi của góc IMU được dùng, nên trôi chậm của IMU không làm lệch góc hướng tuyệt đối. Ma trận Jacobian $\vect{F}_k$ có các phần tử khác không ngoài đường chéo
+\begin{equation}
+\frac{\partial x}{\partial\theta} = -s u\Delta t\sin\theta,\quad
+\frac{\partial x}{\partial s} = u\Delta t\cos\theta,\quad
+\frac{\partial y}{\partial\theta} = s u\Delta t\cos\theta,\quad
+\frac{\partial y}{\partial s} = u\Delta t\sin\theta,
+\end{equation}
+và $\vect{P}_{k|k-1} = \vect{F}_k\vect{P}_{k-1}\vect{F}_k^\top + \vect{Q}_k$ với
+\begin{equation}\label{eq:kn_q}
+\vect{Q}_k = \Delta t_k\,\mathrm{diag}\!\left(q_p^2,\ q_p^2,\ q_\theta^2,\ q_s^2\right),
+\end{equation}
+$q_p = 20$~mm$/\sqrt{\mathrm{s}}$, $q_\theta = 1^\circ/\sqrt{\mathrm{s}}$, và $q_s = 0{,}01/\sqrt{\mathrm{s}}$.
+
+\subsection{Mạng GRU điều chỉnh hệ số khuếch đại}\label{sec:knet_gru}
+Tại mỗi khung, một vector đặc trưng 12 chiều được tạo từ nghiệm LSE $\vect{y}_k$, vị trí dự đoán $\hat{\vect{p}}_{k|k-1}$ và ước lượng trước đó $\hat{\vect{p}}_{k-1}$:
+\begin{equation}\label{eq:kn_feat}
+\vect{u}_k = \Big[\tfrac{\vect{y}_k - \vect{y}_{k-1}}{300},\ \tfrac{\vect{y}_k - \hat{\vect{p}}_{k|k-1}}{500},\ \tfrac{\hat{\vect{p}}_{k|k-1} - \hat{\vect{p}}_{k-1}}{300},\ \tfrac{\hat{\vect{p}}_{k|k-1} - \hat{\vect{p}}_{k-1|k-2}}{500},\ \vect{q}_k\Big],
+\end{equation}
+mỗi thành phần vị trí được cắt về $[-3, 3]$. Bốn đặc trưng chất lượng $\vect{q}_k$ gồm: cờ nghiệm LSE hợp lệ, căn trung bình bình phương phần dư khoảng cách tại nghiệm LSE (chia 500~mm), điểm correntropy $\frac{1}{4}\sum_i\exp\!\left(-r_i^2/(2\cdot500^2)\right)$ của các phần dư đó, và số điều kiện của ma trận hình học LSE (chia 10). Theo cách gọi của KalmanNet~\cite{revach2022kalmannet}, hai thành phần đầu tương ứng với đặc trưng F1 (hiệu phép đo, ở đây là hiệu hai nghiệm LSE liên tiếp) và F2 (phần dư đổi mới, tính trong không gian vị trí). Hai thành phần tiếp theo là hiệu giữa dự đoán và ước lượng trước, cùng hiệu giữa hai dự đoán liên tiếp, đóng vai trò tương tự F3 và F4 khi mô tả quá trình tiến hóa của trạng thái. Bốn đặc trưng chất lượng là phần bổ sung so với KalmanNet, cung cấp thông tin trực tiếp về độ tin cậy của phép đo.
+
+Các hằng số chia $300$ và $500$~mm được chọn thủ công khi xây dựng chương trình huấn luyện, nhằm đưa các đặc trưng về cỡ $\pm 1$: lớp tuyến tính đầu vào và các cổng sigmoid, tanh của GRU làm việc tốt trong khoảng này, còn giá trị tính bằng mm (hàng trăm đến hàng nghìn) sẽ làm các cổng bão hòa. Hệ số $300$ dùng cho các hiệu giữa hai khung liên tiếp, hệ số $500$ dùng cho các hiệu so với dự đoán, vốn có biên độ lớn hơn. Giới hạn $[-3, 3]$ chặn ảnh hưởng của một khung đo sai lớn ở $900$~mm (hệ số $300$) hoặc $1\,500$~mm (hệ số $500$). Các hằng số này là một phần của mô hình đã huấn luyện, nên chương trình trên robot dùng đúng các giá trị này.
+
+Mạng theo kiến trúc 1 của KalmanNet, gồm một lớp tuyến tính $12 \to 80$ với hàm ReLU, hai lớp GRU 80 chiều nối tiếp và một lớp tuyến tính $80 \to 4$, tổng cộng 79\,124 tham số. Khác với kiến trúc gốc, lớp ra không sinh toàn bộ ma trận khuếch đại mà chỉ sinh các hệ số điều chỉnh. Đầu ra được đưa qua $0{,}35 + 1{,}2\,\sigma(\cdot)$ và lấy trung bình, cho hệ số khuếch đại vô hướng
+\begin{equation}\label{eq:kn_gamma}
+\gamma_k \in (0{,}35;\ 1{,}55).
+\end{equation}
+$\gamma_k < 1$ nghĩa là bộ lọc tin dự đoán hơn, $\gamma_k > 1$ nghĩa là tin phép đo hơn so với hệ số Kalman danh định. Mạng được huấn luyện có giám sát trên dữ liệu của một phòng thực nghiệm khác (phòng 315), rồi được dùng nguyên trạng, không huấn luyện lại cho phòng của thực nghiệm trong khóa luận.
+
+\subsection{Cập nhật khoảng cách}
+Với vị trí dự đoán, khoảng cách dự đoán tới anchor $i$ và phần dư đổi mới là
+\begin{equation}\label{eq:kn_dhat}
+\hat{d}_{i} = \sqrt{(x_{k|k-1} - a_{i,x})^2 + (y_{k|k-1} - a_{i,y})^2 + h^2},\qquad
+\nu_i = d_{i,k} - \hat{d}_i .
+\end{equation}
+Các anchor có $|\nu_i| \ge G$ bị loại khỏi bước cập nhật. Với các anchor còn lại, ma trận quan sát có hàng
+\begin{equation}\label{eq:kn_h}
+\vect{H}_i = \left[\frac{x - a_{i,x}}{\hat{d}_i},\ \frac{y - a_{i,y}}{\hat{d}_i},\ 0,\ 0\right].
+\end{equation}
+Nhiễu đo của mỗi khoảng cách là $R_i = \sigma_r^2$ với $\sigma_r = 250$~mm. Hệ số khuếch đại và cập nhật là
+\begin{equation}\label{eq:kn_upd}
+\vect{K}_k = \gamma_k\,\vect{P}_{k|k-1}\vect{H}^\top\left(\vect{H}\vect{P}_{k|k-1}\vect{H}^\top + \mathrm{diag}(R_i)\right)^{-1},\quad
+\hat{\vect{x}}_{k} = \hat{\vect{x}}_{k|k-1} + \vect{K}_k\bm{\nu},\quad
+\vect{P}_k = (\vect{I} - \vect{K}_k\vect{H})\vect{P}_{k|k-1}.
+\end{equation}
+Cuối bước, góc hướng được quy về $(-\pi, \pi]$ và $s_k$ được giới hạn trong $[0{,}1;\ 3]$. Bước cập nhật bị bỏ qua nếu nghiệm LSE của khung không hợp lệ.
+
+\subsection{Sơ đồ khối thuật toán}\label{sec:knet_block}
+Hình~\ref{fig:block} là sơ đồ khối của thuật toán, mã giả cho một khung đo được trình bày ở Thuật toán~\ref{alg:knet} (Mục~\ref{sec:knet_alg}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, minimum width=40mm, inner sep=3pt, fill=green!6},
+  io/.style={draw, align=center, minimum height=10mm, minimum width=40mm, inner sep=3pt, fill=blue!6},
+  dec/.style={draw, diamond, aspect=2.4, align=center, inner sep=1pt, fill=green!6},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+\node[io]  (uwb)   at (0, 0)      {Khoảng cách UWB $d_{1..4}$\\khung 4 anchor trong 80~ms};
+\node[io]  (odo)   at (7.6, 0)    {Odometry\\vận tốc encoder, góc IMU};
+\node[box, fill=orange!10] (lse) at (0, -1.8) {Nghiệm LSE\\6 cặp anchor + Gauss--Newton};
+\node[dec] (still) at (3.8, -3.6) {Robot đã\\chuyển động?};
+\node[box] (avg)   at (0, -5.4)   {Pha khởi tạo:\\$\bar{\vect{p}}$ = trung bình LSE};
+\node[box] (pred)  at (7.6, -5.4) {Dự đoán unicycle\\trạng thái $x, y, \theta, s$};
+\node[box] (feat)  at (7.6, -7.2) {Đặc trưng 12 chiều\\(từ LSE và dự đoán)};
+\node[box, fill=green!18, very thick] (gru) at (7.6, -9.0) {Mạng GRU 2 lớp\\79\,124 tham số $\rightarrow \gamma_k$};
+\node[box] (upd)   at (3.8, -10.8) {Cập nhật khoảng cách $d_{1..4}$\\cổng 1200~mm\\hệ số khuếch đại nhân với $\gamma_k$};
+\node[io]  (out)   at (3.8, -12.8) {Vị trí $(\hat{x}_k, \hat{y}_k)$};
+\draw[arr] (uwb) -- (lse);
+\draw[arr] (lse.south) |- (still.west);
+\draw[arr] (odo.south) |- (still.east);
+\draw[arr] (still.south) -- ++(0,-0.35) -| node[pos=0.25, above] {chưa} (avg.north);
+\draw[arr] (still.south) -- ++(0,-0.35) -| node[pos=0.25, above] {rồi} (pred.north);
+\draw[arr] (odo.east) -- ++(0.5,0) |- (pred.east);
+\draw[arr] (pred) -- (feat);
+\draw[arr] (feat) -- (gru);
+\draw[arr] (gru.south) |- node[pos=0.7, above] {$\gamma_k$} (upd.east);
+\draw[arr] (pred.west) -| node[pos=0.25, above] {$\hat{\vect{x}}_{k|k-1}$} (upd.north);
+\draw[arr] (upd) -- (out);
+\draw[arr] (avg.south) |- (out.west);
+\end{tikzpicture}
+\caption{Sơ đồ khối của thuật toán FusionNet đề xuất.}
+\label{fig:block}
+\end{figure}
+
+\subsection{Mã giả thuật toán}\label{sec:knet_alg}
+Thuật toán~\ref{alg:knet} tổng hợp các bước trên cho một khung đo.
+
+\begin{algorithm}[ht]
+\caption{Một bước của thuật toán FusionNet}\label{alg:knet}
+\begin{algorithmic}[1]
+\Require Khung khoảng cách $\vect{d}_k$, vận tốc encoder $v^{\mathrm{enc}}_k$, góc hướng IMU $\theta^{\mathrm{imu}}_k$, thời điểm $t_k$, tọa độ anchor, $h$, $\vect{Q}_k$, $\sigma_r$, ngưỡng cổng $G$, trọng số mạng GRU.
+\Ensure Ước lượng vị trí $[\hat{x}_k,\ \hat{y}_k]^\top$.
+\State Tính nghiệm LSE $\vect{y}_k$ từ $\vect{d}_k$ bằng~\eqref{eq:lse_pair} cho sáu cặp anchor và tinh chỉnh Gauss--Newton (Mục~\ref{sec:lse}).
+\If{bộ lọc chưa được khởi tạo}
+  \State Đặt $\hat{\vect{p}} = \vect{y}_k$, $\theta = \theta_0$, $s = s_0$ và khởi tạo $\vect{P}$ bằng~\eqref{eq:kn_p0}.
+\EndIf
+\If{robot chưa từng chuyển động \textbf{và} $|v^{\mathrm{enc}}_k| \le 1$~mm/s} \Comment{Pha khởi tạo}
+  \State Cập nhật trung bình cộng dồn $\bar{\vect{p}}$ bằng $\vect{y}_k$.
+  \State \Return $\bar{\vect{p}}$
+\EndIf
+\If{đây là khung chuyển động đầu tiên}
+  \State Đặt lại phương sai của vị trí trong $\vect{P}$ về $100^2$~mm$^2$.
+\EndIf
+\State Tính $\Delta t_k = \mathrm{clip}(t_k - t_{k-1},\ 0{,}001,\ 0{,}2)$, $\Delta\theta^{\mathrm{imu}}_k$ quy về $(-\pi, \pi]$ và $u_k = \max(0, v^{\mathrm{enc}}_k)$.
+\State Dự đoán $\hat{\vect{x}}_{k|k-1}$ và $\vect{P}_{k|k-1}$ bằng~\eqref{eq:kn_pred} và~\eqref{eq:kn_q}. \Comment{Dự đoán theo odometry}
+\State Tạo vector đặc trưng $\vect{u}_k$ bằng~\eqref{eq:kn_feat} và tính $\gamma_k$ bằng mạng GRU~\eqref{eq:kn_gamma}.
+\State Tính $\hat{d}_i$ và phần dư $\nu_i$ bằng~\eqref{eq:kn_dhat}, loại các anchor có $|\nu_i| \ge G$.
+\State Lập $\vect{H}$ bằng~\eqref{eq:kn_h} và cập nhật $\hat{\vect{x}}_k$, $\vect{P}_k$ bằng~\eqref{eq:kn_upd} với $R_i = \sigma_r^2$. \Comment{Hệ số khuếch đại nhân với $\gamma_k$}
+\State Quy $\theta_k$ về $(-\pi, \pi]$ và giới hạn $s_k$ trong $[0{,}1;\ 3]$.
+\State \Return $[\hat{x}_k,\ \hat{y}_k]^\top$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Độ phức tạp tính toán}
+Mỗi bước gồm một bài toán LSE kích thước $6 \times 2$ với tối đa mười bước Gauss--Newton, một lượt truyền qua mạng GRU (khoảng $8\times10^4$ phép nhân--cộng), và một bước cập nhật Kalman với trạng thái kích thước nhỏ và tối đa bốn phép đo. Các phép toán đều trên ma trận nhỏ, nên thời gian xử lý bị chi phối bởi chi phí gọi hàm của NumPy hơn là bởi số phép tính. Trên Raspberry Pi 4, một bước mất khoảng $2{,}8$~ms, nhỏ hơn 6\% chu kỳ khung khoảng 52~ms, để lại đủ thời gian cho các tác vụ khác của robot. Thuật toán được cài đặt chỉ bằng NumPy, không dùng thư viện học sâu khi chạy, trọng số của mạng GRU được xuất từ PyTorch sang tệp NumPy.
+
+\section{Các chỉ số đánh giá}\label{sec:metrics}
+\subsection{Sai số vị trí}
+Trong thực nghiệm không có hệ thống đo vị trí chuẩn độc lập, robot được điều khiển chạy theo quỹ đạo tham chiếu là hình chữ nhật $\mathcal{R}$. Sai số vị trí tại thời điểm $k$ được định nghĩa là khoảng cách ngắn nhất từ ước lượng tới quỹ đạo tham chiếu (Hình~\ref{fig:errdef}):
+\begin{equation}
+e_k = \min_{\vect{q} \in \mathcal{R}}\|\hat{\vect{p}}_k - \vect{q}\| .
+\end{equation}
+Từ chuỗi $\{e_k\}_{k=1}^{N}$, các chỉ số sau được báo cáo: $\mathrm{RMSE} = \sqrt{\frac{1}{N}\sum_k e_k^2}$, trung vị P50 và phân vị 95 P95, sai số lớn nhất Max, và độ lệch chuẩn Std. RMSE là chỉ số chính, P95 và Max phản ánh mức độ an toàn khi có ngoại lai. Do $e_k$ chỉ đo thành phần vuông góc với quỹ đạo, chỉ số này không phát hiện được sai số dọc theo quỹ đạo, nên độ trễ được đánh giá riêng.
+
+\input{figs_tex/errdef}
+
+\subsection{Độ trễ}\label{sec:lag}
+Một bộ lọc có thể đạt sai số vuông góc thấp nhưng tụt lại phía sau vị trí thực. Độ trễ $\tau$ được ước lượng bằng số mẫu dịch chuyển làm khoảng cách trung bình giữa quỹ đạo ước lượng và quỹ đạo LSE (không trễ) nhỏ nhất:
+\begin{equation}
+\tau = \arg\min_{s \in [-40, 40]}\ \frac{1}{|\mathcal{K}|}\sum_{k \in \mathcal{K}}\left\|\hat{\vect{p}}_k - \hat{\vect{p}}_{\mathrm{LSE}, k - s}\right\| .
+\end{equation}
+
+
+\subsection{Thời gian tính toán}
+Thời gian xử lý của mỗi bước (ms/bước) được đo bằng đồng hồ hiệu năng cao quanh lời gọi cập nhật của từng thuật toán. Một bước của LSE, KF và UKF tương ứng với một bản tin anchor, một bước của FusionNet tương ứng với một khung bốn khoảng cách.
+
+\subsection{Đồ thị CDF và biểu đồ hộp}
+Các chỉ số ở trên tóm tắt sai số bằng một vài con số, đồ thị CDF và biểu đồ hộp cho thấy toàn bộ phân bố của sai số, nên phân biệt được hai thuật toán có cùng RMSE nhưng hành vi khác nhau, chẳng hạn một thuật toán sai số đều ở mức vừa phải và một thuật toán thường rất chính xác nhưng thỉnh thoảng sai lớn.
+
+\textbf{Hàm phân phối tích lũy (CDF).} CDF thực nghiệm của sai số vị trí là
+\begin{equation}\label{eq:cdf}
+F(\varepsilon) = \frac{1}{N}\left|\{k : e_k \le \varepsilon\}\right|,
+\end{equation}
+tức tỷ lệ thời điểm có sai số không vượt ngưỡng $\varepsilon$. Đồ thị CDF được đọc theo hai chiều:
+\begin{itemize}
+\item \textit{Đọc theo chiều dọc:} tại một ngưỡng $\varepsilon$ trên trục hoành, giá trị $F(\varepsilon)$ cho biết thuật toán đạt độ chính xác đó trong bao nhiêu phần trăm thời gian. Ví dụ, $F(0{,}1~\mathrm{m}) = 0{,}9$ nghĩa là 90\% thời gian sai số nhỏ hơn $10$~cm, đây chính là chỉ số tỷ lệ dưới ngưỡng ở Bảng~\ref{tab:metrics}.
+\item \textit{Đọc theo chiều ngang:} tại một mức xác suất trên trục tung, hoành độ tương ứng là phân vị của sai số. Điểm cắt mức $50\%$ là trung vị P50, điểm cắt mức $95\%$ là P95, tức mức sai số mà thuật toán đảm bảo trong $95\%$ thời gian.
+\end{itemize}
+Một đường CDF nằm bên trái cho biết sai số nhỏ hơn ở mọi mức xác suất. Đường dốc, tăng nhanh từ $0$ lên gần $100\%$ trong một khoảng hẹp, cho biết sai số tập trung, ít dao động. Ngược lại, phần đuôi trên của đường tiến chậm tới $100\%$ cho thấy có một số ít thời điểm sai số lớn, tức ngoại lai. Nếu đường của một thuật toán nằm bên trái đường của thuật toán khác trên toàn dải, thuật toán đó tốt hơn ở mọi ngưỡng, nếu hai đường cắt nhau, mỗi thuật toán chỉ tốt hơn ở một vùng sai số, và việc chọn thuật toán phụ thuộc vào ngưỡng độ chính xác mà ứng dụng yêu cầu.
+
+\textbf{Biểu đồ hộp.} Biểu đồ hộp tóm tắt phân bố của $\{e_k\}$ bằng năm thành phần:
+\begin{itemize}
+\item \textit{Đường giữa hộp} là trung vị (P50), mức sai số điển hình.
+\item \textit{Hai cạnh của hộp} là phân vị thứ nhất $Q_1$ (P25) và thứ ba $Q_3$ (P75), hộp chứa $50\%$ giá trị sai số ở giữa. Chiều cao của hộp là khoảng tứ phân vị $\mathrm{IQR} = Q_3 - Q_1$, thước đo độ phân tán ít bị ảnh hưởng bởi ngoại lai.
+\item \textit{Hai râu} kéo dài tới giá trị nhỏ nhất và lớn nhất còn nằm trong khoảng $[Q_1 - 1{,}5\,\mathrm{IQR};\ Q_3 + 1{,}5\,\mathrm{IQR}]$.
+\item \textit{Các điểm riêng lẻ} nằm ngoài hai râu là ngoại lai, tương ứng với các thời điểm sai số bất thường.
+\end{itemize}
+Khi so sánh các thuật toán, hộp nằm thấp cho biết sai số điển hình nhỏ, hộp hẹp cho biết sai số ổn định giữa các thời điểm, râu ngắn và ít điểm ngoại lai cho biết thuật toán bền vững trước các phép đo xấu. Vì sai số vị trí luôn không âm và thường có đuôi dài về phía giá trị lớn, trung vị thường nằm gần đáy hộp và râu trên dài hơn râu dưới, khoảng cách từ trung vị tới các điểm ngoại lai cao nhất cho biết mức độ nghiêm trọng của các lần sai lớn, thông tin mà RMSE hay trung bình không thể hiện được.
+
+\section{Kết luận chương}
+Chương này đã trình bày mô hình chuyển động xe một bánh của AMR, mô hình đo khoảng cách nghiêng, nguyên lý của LSE, KF và UKF cùng các phiên bản kết hợp cảm biến được dùng làm phương pháp cơ sở, kiến trúc KalmanNet và các chỉ số đánh giá. Các phương pháp cơ sở đều cần ma trận nhiễu chỉnh tay và không mô hình hóa độ lệch của từng anchor hay sai lệch tỷ lệ của encoder. Thuật toán FusionNet đề xuất khắc phục các hạn chế này bằng mô hình chuyển động có odometry, trạng thái mở rộng với hệ số vận tốc và độ lệch của từng anchor, pha khởi tạo theo LSE và hệ số khuếch đại được mạng GRU điều chỉnh. Chương tiếp theo trình bày hệ thống định vị của AMR và sơ đồ khối của thuật toán.

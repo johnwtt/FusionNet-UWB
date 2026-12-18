@@ -1,0 +1,200 @@
+\chapter{HỆ THỐNG THỰC NGHIỆM VÀ ĐÁNH GIÁ}\label{ch:method}\label{ch:experiments}
+Chương này trình bày hệ thống AMR dùng trong khóa luận, sau đó đánh giá thuật toán FusionNet trên ba lần chạy của robot thực và so sánh với ba phương pháp cơ sở LSE, KF và UKF. Nội dung gồm kiến trúc phần cứng và phần mềm, thiết lập thực nghiệm, phương pháp so sánh, kết quả độ chính xác, độ trễ và chi phí tính toán.
+
+\amrsystemoverview
+
+\section{Thiết lập}
+\subsection{Cấu hình chung và các chỉ số đánh giá}
+Bốn anchor UWB phủ vùng hình chữ nhật $4{,}0 \times 8{,}8$~m và được lắp cao hơn tag $h = 1{,}2$~m theo phương đứng. Tọa độ mặt phẳng của các anchor, tính bằng mét, là $A_1 = (0{,}0;\ 0{,}0)$, $A_2 = (0{,}0;\ 8{,}8)$, $A_3 = (4{,}0;\ 8{,}8)$ và $A_4 = (4{,}0;\ 0{,}0)$.
+
+AMR di chuyển theo quỹ đạo tham chiếu hình chữ nhật $2{,}4 \times 7{,}6$~m trong Hình~\ref{fig:setup}, qua các điểm $A = (0{,}8;\ 0{,}4)$, $B = (3{,}2;\ 0{,}4)$, $C = (3{,}2;\ 8{,}0)$ và $D = (0{,}8;\ 8{,}0)$~m rồi quay về $A$, xuất phát theo chiều dương trục $x$ với tốc độ khoảng $0{,}1$~m/s.
+
+\input{figs_tex/setup}
+
+Bốn thuật toán được đánh giá theo cùng một phương pháp. LSE chỉ dùng UWB và đóng vai trò phép đo trực tiếp, ba thuật toán còn lại kết hợp thêm vận tốc encoder và góc hướng IMU:
+\begin{itemize}
+\item \textbf{LSE:} nghiệm bình phương tối thiểu tuyến tính với anchor thứ nhất làm tham chiếu (Mục~\ref{sec:lse}), chỉ dùng UWB, rất nhạy với dao động của phép đo.
+\item \textbf{KF:} bộ lọc Kalman kết hợp UWB, encoder và IMU (Mục~\ref{sec:kf}).
+\item \textbf{UKF:} bộ lọc Kalman Unscented kết hợp UWB, encoder và IMU (Mục~\ref{sec:ukf}).
+\item \textbf{FusionNet:} thuật toán đề xuất ở Mục~\ref{sec:knet_ours}, với cấu hình đang chạy trên robot.
+\end{itemize}
+KF và UKF được khởi tạo tại tâm của bốn anchor với hiệp phương sai lớn như trong chương trình định vị có sẵn, FusionNet được khởi tạo theo trung bình nghiệm LSE trong lúc robot còn đứng yên (Mục~\ref{sec:knet_ours}). Độ chính xác được đánh giá qua các chỉ số sai số vị trí tính trên toàn quỹ đạo, tóm tắt ở Bảng~\ref{tab:metrics}, trong đó sai số $e_k$ là khoảng cách ngắn nhất từ ước lượng tới quỹ đạo tham chiếu (Mục~\ref{sec:metrics}). Thời gian xử lý mỗi bước của từng thuật toán được báo cáo bổ sung. Đồ thị CDF và biểu đồ hộp cung cấp thêm góc nhìn về độ tin cậy và độ phân tán của sai số.
+
+\begin{table}[ht]
+\centering
+\caption{Các chỉ số đánh giá.}
+\label{tab:metrics}
+\small
+\begin{tabular}{@{}p{3.1cm}p{6.4cm}p{4.6cm}@{}}
+\toprule
+Chỉ số & Định nghĩa & Ý nghĩa\\
+\midrule
+RMSE & $\sqrt{\frac{1}{N}\sum_k e_k^2}$ & Độ chính xác tổng thể, chỉ số chính\\
+Trung bình & $\frac{1}{N}\sum_k e_k$ & Sai số điển hình\\
+P50, P95 & Phân vị 50 và 95 của $\{e_k\}$ & Sai số trung vị và mức sai số được đảm bảo 95\% thời gian\\
+Max & $\max_k e_k$ & Mức độ an toàn khi có ngoại lai\\
+Std & Độ lệch chuẩn của $\{e_k\}$ & Độ phân tán của sai số\\
+Tỷ lệ dưới ngưỡng & $\frac{1}{N}\left|\{k : e_k < \varepsilon\}\right|$, $\varepsilon \in \{5, 10, 20\}$~cm & Tỷ lệ thời gian đạt độ chính xác yêu cầu\\
+Độ lệch theo cạnh & Trung vị độ lệch có dấu vuông góc với từng cạnh, dương khi lệch vào trong & Sai lệch hệ thống của từng đoạn quỹ đạo\\
+Độ trễ $\tau$ & Số mẫu dịch làm quỹ đạo khớp nhất với LSE & Mức chậm so với phép đo thô\\
+Thời gian xử lý & ms cho mỗi bước cập nhật & Khả năng chạy thời gian thực\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Thiết lập thực nghiệm}
+Thực nghiệm được tiến hành tại Giảng đường 2, Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội, với bốn anchor UWB DWM1001 bố trí theo cấu hình ở Hình~\ref{fig:setup}. Tag DWM1001 trên robot đo khoảng cách tới từng anchor bằng TWR và gửi mỗi khoảng cách vừa đo lên Raspberry Pi, khoảng 82 bản tin khoảng cách mỗi giây, tạo thành các khung đủ bốn anchor với tần số từ khoảng $17$ đến $20$~Hz.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\textwidth]{photos/anchor_map.jpg}
+\caption{Khu vực thực nghiệm.}
+\label{fig:anchorphoto}
+\end{figure}
+
+AMR mang tag DWM1001, IMU và encoder gắn bánh xe. Raspberry Pi 4 đảm nhận toàn bộ tính toán định vị và giao tiếp với bộ điều khiển động cơ STM32 qua cổng nối tiếp (Mục~\ref{sec:system}). Thực nghiệm được thực hiện trong điều kiện LOS thông thoáng, không có vật cản hay nguồn nhiễu được đặt có chủ đích. Kết quả được báo cáo trên ba lần chạy với cùng bố trí anchor và cùng quỹ đạo tham chiếu. Trước mỗi lần chạy, AMR đứng yên từ 7 đến 16~s rồi chạy một hoặc hai vòng theo quỹ đạo. Trong khi robot chạy, hệ thống ghi mỗi khung đủ bốn khoảng cách thô kèm vận tốc encoder và góc hướng IMU tại thời điểm hoàn tất khung, để bốn thuật toán được đánh giá trên cùng một chuỗi dữ liệu cảm biến.
+
+
+\subsection{Phương pháp so sánh}
+Ba phương pháp cơ sở được chạy trên hệ thống AMR, giữ nguyên các tham số nhiễu đã được chỉnh sẵn (Bảng~\ref{tab:baseline_params}), với tọa độ anchor và độ cao $h = 1{,}2$~m của phòng thực nghiệm. Hai tham số quy ước của odometry trong chương trình đó, dấu của góc hướng và hệ số đổi vận tốc, phụ thuộc cấu hình của robot. Để không làm bất lợi cho các phương pháp cơ sở, mỗi tham số được chọn trong tập $\{-1, +1\} \times \{0{,}4424;\ 1{,}0\}$ theo giá trị cho RMSE trung bình thấp nhất trên ba lần chạy. Kết quả chọn là hệ số $0{,}4424$ cho cả KF và UKF, với dấu $-1$ cho KF và $+1$ cho UKF. Với KF, hai dấu cho RMSE gần như bằng nhau. FusionNet tự ước lượng hệ số vận tốc nên không cần chọn tham số này. Bắt đầu từ $s_0 = 0{,}45$, hệ số $s_k$ của FusionNet ở cuối ba lần chạy lần lượt là $0{,}452$, $0{,}459$ và $0{,}466$, phù hợp với hệ số $0{,}4424$ được chọn cho KF và UKF.
+
+Bốn thuật toán xử lý cùng chuỗi dữ liệu cảm biến theo đúng thứ tự thời gian, như khi chạy trực tiếp trên robot. Chương trình định vị cập nhật sau mỗi bản tin khoảng cách, nên mỗi khung đã ghi được đưa vào LSE, KF và UKF dưới dạng bốn bản tin theo thứ tự anchor, rải đều trong khoảng thời gian của khung và kết thúc tại thời điểm hoàn tất khung (tổng cộng 88\,396 bản tin). FusionNet cập nhật sau mỗi khung (22\,099 khung)
+
+\section{Kết quả}
+\subsection{Quỹ đạo ước lượng}
+Hình~\ref{fig:traj} so sánh quỹ đạo ước lượng của FusionNet với nghiệm LSE thô và quỹ đạo tham chiếu trong ba lần chạy. Nghiệm LSE phân tán quanh quỹ đạo với biên độ một đến hai decimet, rõ nhất ở hai cạnh dài, và có các điểm vọt xa khỏi quỹ đạo. Quỹ đạo của FusionNet mượt hơn và bám sát hình chữ nhật trên cả bốn cạnh ở cả ba lần chạy. KF và UKF bám theo phép đo UWB nên giữ phần lớn dao động của LSE, sai số của chúng được so sánh định lượng ở các mục sau.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{trajectory.pdf}
+\caption{Quỹ đạo ước lượng của FusionNet và nghiệm LSE thô so với quỹ đạo tham chiếu trong ba lần chạy (từ trái sang phải: lần chạy 1, 2 và 3).}
+\label{fig:traj}
+\end{figure}
+
+\subsection{Độ chính xác}
+Bảng~\ref{tab:main} tổng hợp các chỉ số sai số vị trí gộp trên ba lần chạy. LSE có RMSE $0{,}108$~m. Với bộ tham số có sẵn, KF và UKF có RMSE lần lượt $0{,}107$ và $0{,}105$~m, gần như ngang LSE. Cả ba phương pháp cơ sở đều có sai số lớn nhất từ $0{,}99$ đến $1{,}27$~m do các lần vọt khỏi quỹ đạo trong lần chạy thứ hai. FusionNet đạt RMSE $0{,}058$~m, giảm $46{,}3\%$ so với LSE, $46{,}1\%$ so với KF và $44{,}7\%$ so với UKF. Trung vị sai số của FusionNet là $0{,}040$~m, bằng khoảng một nửa của ba phương pháp cơ sở, phân vị 95 là $0{,}109$~m so với $0{,}187$ đến $0{,}204$~m, và sai số lớn nhất chỉ $0{,}182$~m.
+
+\begin{table}[ht]
+\centering
+\caption{Thống kê sai số vị trí.}
+\label{tab:main}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Thuật toán & RMSE (m) & P50 (m) & P95 (m) & Max (m) & Std (m)\\
+\midrule
+LSE & 0,108 & 0,080 & 0,204 & 1,267 & 0,064\\
+KF & 0,107 & 0,085 & 0,192 & 1,196 & 0,058\\
+UKF & 0,105 & 0,080 & 0,187 & 0,989 & 0,056\\
+FusionNet & \textbf{0,058} & \textbf{0,040} & \textbf{0,109} & \textbf{0,182} & \textbf{0,035}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:perrun} cho thấy kết quả này ổn định giữa các lần chạy: trong cả ba lần, FusionNet có RMSE thấp nhất, từ $0{,}048$ đến $0{,}073$~m, trong khi RMSE của ba phương pháp cơ sở từ $0{,}100$ đến $0{,}116$~m.
+
+\begin{table}[ht]
+\centering
+\caption{RMSE (m) của từng lần chạy.}
+\label{tab:perrun}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Lần chạy & LSE & KF & UKF & FusionNet\\
+\midrule
+1 & 0,102 & 0,116 & 0,111 & \textbf{0,063}\\
+2 & 0,107 & 0,104 & 0,100 & \textbf{0,048}\\
+3 & 0,114 & 0,107 & 0,108 & \textbf{0,073}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Việc KF và UKF chỉ đạt độ chính xác ngang LSE cho thấy hạn chế đã nêu ở Mục~\ref{sec:knet_motiv}. Phương sai nhiễu đo UWB trong bộ tham số có sẵn rất nhỏ (Bảng~\ref{tab:baseline_params}), nên hai bộ lọc tin phép đo UWB nhiều hơn odometry và bám theo phần lớn dao động của phép đo. FusionNet tự ước lượng hệ số vận tốc trong khi chạy: cuối mỗi lần chạy, hệ số này hội tụ về $0{,}45$ đến $0{,}47$, gần với hệ số đổi vận tốc $0{,}4424$ trong chương trình định vị có sẵn, dù FusionNet không được cung cấp giá trị này.
+
+\subsection{Phân bố sai số}
+Hình~\ref{fig:cdf} là CDF của sai số vị trí gộp trên ba lần chạy. Đường của FusionNet nằm bên trái cả ba phương pháp cơ sở trên gần như toàn dải: 91\% thời gian sai số của FusionNet dưới $0{,}1$~m, trong khi với LSE, KF và UKF tỷ lệ này chỉ từ 63 đến 65\%. Ba đường của LSE, KF và UKF gần như trùng nhau, phù hợp với việc KF và UKF bám sát phép đo UWB. Biểu đồ hộp ở Hình~\ref{fig:box} cho thấy hộp của FusionNet hẹp nhất và các điểm ngoại lai của nó không vượt $0{,}19$~m, trong khi cả ba phương pháp cơ sở có điểm ngoại lai gần hoặc trên $1$~m.
+
+Bảng~\ref{tab:thr} định lượng các nhận xét trên. Sai số trung bình của FusionNet là $0{,}046$~m, bằng khoảng một nửa của ba phương pháp cơ sở. FusionNet là thuật toán duy nhất giữ sai số dưới $0{,}2$~m trong toàn bộ ba lần chạy, trong khi ba phương pháp còn lại vượt ngưỡng này khoảng 4 đến 5\% thời gian.
+
+\begin{table}[ht]
+\centering
+\caption{Sai số trung bình và tỷ lệ thời gian sai số dưới ngưỡng.}
+\label{tab:thr}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Thuật toán & Trung bình (m) & $e_k < 5$~cm & $e_k < 10$~cm & $e_k < 20$~cm\\
+\midrule
+LSE & 0,087 & 31,5\% & 64,2\% & 94,8\%\\
+KF & 0,090 & 24,8\% & 63,2\% & 95,6\%\\
+UKF & 0,088 & 24,0\% & 65,0\% & 96,2\%\\
+FusionNet & \textbf{0,046} & \textbf{58,4\%} & \textbf{91,4\%} & \textbf{100\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:legs} phân tích sai số theo từng cạnh của quỹ đạo. Ở cả bốn cạnh, RMSE của FusionNet chỉ từ $0{,}052$ đến $0{,}064$~m, trong khi của ba phương pháp cơ sở từ $0{,}067$ đến $0{,}133$~m. Ở cạnh dưới và cạnh trên, ba phương pháp cơ sở cùng lệch ra ngoài quỹ đạo từ 5 đến 10~cm, còn FusionNet chỉ lệch 1 đến 2~cm. Ở cạnh phải, FusionNet lệch vào trong khoảng 5~cm, đây là cạnh duy nhất mà độ lệch của FusionNet lớn hơn của KF và UKF.
+
+\begin{table}[ht]
+\centering
+\caption{RMSE và trung vị độ lệch có dấu theo từng cạnh của quỹ đạo (m, độ lệch dương khi ước lượng nằm phía trong quỹ đạo).}
+\label{tab:legs}
+\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+\multirow{2}{*}{Thuật toán} & \multicolumn{2}{c}{Cạnh dưới (A--B)} & \multicolumn{2}{c}{Cạnh phải (B--C)} & \multicolumn{2}{c}{Cạnh trên (C--D)} & \multicolumn{2}{c}{Cạnh trái (D--A)}\\
+ & RMSE & Lệch & RMSE & Lệch & RMSE & Lệch & RMSE & Lệch\\
+\midrule
+LSE & 0,133 & $-0{,}098$ & 0,102 & $+0{,}043$ & 0,110 & $-0{,}078$ & 0,067 & $+0{,}007$\\
+KF & 0,117 & $-0{,}087$ & 0,086 & $-0{,}026$ & 0,107 & $-0{,}050$ & 0,112 & $-0{,}089$\\
+UKF & 0,116 & $-0{,}083$ & 0,082 & $-0{,}032$ & 0,103 & $-0{,}049$ & 0,108 & $-0{,}083$\\
+FusionNet & \textbf{0,055} & $-0{,}023$ & \textbf{0,064} & $+0{,}053$ & \textbf{0,052} & $-0{,}011$ & \textbf{0,057} & $+0{,}026$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\textwidth]{cdf.pdf}
+\caption{CDF của sai số vị trí.}
+\label{fig:cdf}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\textwidth]{boxplot.pdf}
+\caption{Phân bố sai số vị trí của các phương pháp định vị.}
+\label{fig:box}
+\end{figure}
+
+\subsection{Sai số theo thời gian và hệ số của mạng GRU}
+Hình~\ref{fig:errtime} thể hiện sai số theo thời gian của LSE và FusionNet trong lần chạy thứ nhất, cùng hệ số $\gamma_k$ do mạng GRU đưa ra. Sai số của LSE dao động mạnh trong suốt lần chạy, nhiều lần vượt $0{,}2$~m, trong khi sai số của FusionNet hầu hết thời gian ở mức vài centimet và không vượt $0{,}18$~m. Hệ số $\gamma_k$ phần lớn thời gian nằm dưới $1$, tức mạng giảm nhẹ hệ số khuếch đại, và tăng lên theo từng đợt ngắn. Trên cả ba lần chạy, trung bình $\gamma_k$ là $0{,}951$, dao động trong khoảng $[0{,}838;\ 1{,}397]$ với 90\% giá trị nằm trong $[0{,}891;\ 1{,}298]$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\textwidth]{error_time.pdf}
+\caption{Sai số vị trí theo thời gian (trên) và hệ số $\gamma_k$ của mạng GRU (dưới) trong lần chạy thứ nhất.}
+\label{fig:errtime}
+\end{figure}
+
+\subsection{Độ trễ}
+LSE không có bộ nhớ nên được dùng làm tham chiếu với độ trễ bằng $0$. KF và UKF cũng có độ trễ $0$ mẫu theo phép đo ở Mục~\ref{sec:lag}, do chúng cập nhật sau mỗi bản tin và tin phép đo UWB nhiều. FusionNet có độ trễ $2$ khung trong cả ba lần chạy, khoảng $0{,}1$~s. Ở tốc độ khoảng $0{,}1$~m/s, độ trễ này tương ứng khoảng 1~cm dọc theo quỹ đạo và không ảnh hưởng tới sai số vuông góc với quỹ đạo. Đây là nhược điểm của việc làm mượt bằng mô hình chuyển động, và vẫn nhỏ so với mức giảm sai số đạt được.
+
+\subsection{Chi phí tính toán}
+Bảng~\ref{tab:time} trình bày thời gian xử lý. LSE và KF mất khoảng $0{,}1$~ms, UKF khoảng $0{,}4$~ms cho mỗi bản tin. Do một khung tương ứng với bốn bản tin, chi phí của UKF cho một khung là khoảng $1{,}6$~ms. Trên Raspberry Pi 4 của robot, FusionNet cần khoảng $2{,}8$~ms mỗi khung, nhỏ hơn 6\% chu kỳ khung khoảng 52~ms, nên đáp ứng yêu cầu thời gian thực.
+
+\begin{table}[ht]
+\centering
+\caption{Chi phí tính toán của các thuật toán.}
+\label{tab:time}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Thuật toán & Đơn vị bước & Trung bình (ms) & P99 (ms) & Max (ms)\\
+\midrule
+LSE & bản tin & 0,11 & 0,22 & 0,7\\
+KF & bản tin & 0,13 & 0,24 & 0,8\\
+UKF & bản tin & 0,41 & 0,83 & 1,5\\
+FusionNet & khung & 2,8 & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Kết luận chương}
+Chương này đã đánh giá thuật toán FusionNet trên AMR trong điều kiện LOS. Với cùng dữ liệu cảm biến và cùng thời điểm chấm điểm trên ba lần chạy, FusionNet đạt RMSE $0{,}058$~m so với $0{,}108$~m của LSE, $0{,}107$~m của KF và $0{,}105$~m của UKF, và có RMSE thấp nhất trong từng lần chạy. Sai số phân vị 95 là $0{,}109$~m, độ trễ hai khung và thời gian xử lý $2{,}8$~ms mỗi bước trên Raspberry Pi 4.

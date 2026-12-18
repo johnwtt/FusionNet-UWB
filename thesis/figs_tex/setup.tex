@@ -1,0 +1,20 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small, scale=0.78]
+\draw[step=1, gray!20, thin] (-0.6,-0.6) grid (4.6,9.4);
+\draw[->] (-0.6,0) -- (4.9,0) node[right] {$x$ (m)}; \draw[->] (0,-0.6) -- (0,9.6) node[above] {$y$ (m)};
+\foreach \x in {0,...,4} \node[below, font=\footnotesize] at (\x,-0.6) {\x};
+\foreach \y in {0,...,9} \node[left, font=\footnotesize] at (-0.6,\y) {\y};
+\draw[line width=6pt, gray!35, line join=round] (0.8,0.4) rectangle (3.2,8.0);
+\draw[thick, gray!70!black] (0.8,0.4) rectangle (3.2,8.0);
+\draw[->, thick, green!50!black] (1.0,0.4) -- (2.2,0.4); \fill[green!50!black] (0.8,0.4) circle (2.5pt);
+\node[above, font=\footnotesize, green!40!black] at (1.7,0.5) {xuất phát};
+\foreach \l/\x/\y/\p in {A/0.8/0.4/above left, B/3.2/0.4/above right, C/3.2/8.0/below right, D/0.8/8.0/below left}
+  \node[\p, font=\footnotesize] at (\x,\y) {\l};
+\foreach \n/\x/\y/\p in {1/0/0/below right, 2/0/8.8/above right, 3/4/8.8/above left, 4/4/0/below left} {
+  \fill[orange!70!black] (\x,\y) ++(-0.13,-0.13) rectangle ++(0.26,0.26); \node[\p] at (\x,\y) {$A_\n$}; }
+\node[align=center, font=\footnotesize] at (2.0,4.2) {quỹ đạo\\tham chiếu\\$2{,}4 \times 7{,}6$~m};
+\end{tikzpicture}
+\caption{Bố trí anchor UWB và quỹ đạo tham chiếu A--B--C--D trong thực nghiệm.}
+\label{fig:setup}
+\end{figure}

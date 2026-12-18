@@ -1,0 +1,16 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, node distance=8mm,
+  b/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, minimum width=30mm, fill=green!6},
+  s/.style={draw, align=center, minimum height=9mm, minimum width=30mm, fill=blue!6}]
+\node[s] (enc) {Encoder, IMU\\(chuyển động tương đối)};
+\node[b, right=12mm of enc] (pred) {Dự đoán\\(mô hình chuyển động)};
+\node[b, right=12mm of pred] (upd) {Hiệu chỉnh\\(cập nhật đo)};
+\node[s, above=10mm of upd] (uwb) {UWB\\(vị trí tuyệt đối)};
+\node[s, right=12mm of upd] (out) {Ước lượng\\tư thế};
+\draw[->, thick] (enc) -- (pred); \draw[->, thick] (pred) -- (upd); \draw[->, thick] (uwb) -- (upd); \draw[->, thick] (upd) -- (out);
+\draw[->, thick] (upd.south) -- ++(0,-6mm) -| node[pos=0.25, below] {trạng thái và hiệp phương sai bước kế} (pred.south);
+\end{tikzpicture}
+\caption{Sơ đồ tổng quát của kết hợp UWB với cảm biến chuyển động.}
+\label{fig:fusion}
+\end{figure}

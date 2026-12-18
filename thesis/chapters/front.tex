@@ -1,0 +1,47 @@
+\chapter*{TÓM TẮT}
+\addcontentsline{toc}{chapter}{TÓM TẮT}
+Định vị chính xác và liên tục là điều kiện tiên quyết để robot di động tự hành (AMR) vận hành an toàn trong nhà máy và nhà kho, nơi tín hiệu GNSS không khả dụng. Công nghệ băng thông siêu rộng (UWB) cho phép đo khoảng cách tới các anchor cố định với độ chính xác cao, nhưng phép đo thực tế chịu sai lệch hệ thống theo từng anchor, đa đường và các giá trị ngoại lai, trong khi các bộ lọc Kalman truyền thống phụ thuộc vào mô hình nhiễu được chỉnh tay và nhạy với sai lệch giữa mô hình và thực tế.
+
+Khóa luận xây dựng và đánh giá FusionNet, một thuật toán dựa trên KalmanNet, trong đó một mạng nơ-ron hồi quy GRU (79\,124 tham số) hiệu chỉnh hệ số khuếch đại Kalman tại từng bước, kết hợp với mô hình chuyển động xe một bánh (unicycle) điều khiển bởi vận tốc encoder và góc hướng IMU. Bộ lọc ước lượng đồng thời vị trí, góc hướng, và hệ số hiệu chỉnh vận tốc; phép cập nhật khoảng cách dùng cổng loại bỏ ngoại lai; vị trí ban đầu được khởi tạo bằng trung bình các nghiệm LSE trong lúc robot đứng yên. Toàn bộ thuật toán chạy nhân quả, chỉ dùng thư viện NumPy trên Raspberry Pi 4.
+
+Thuật toán được so sánh với ba phương pháp cơ sở là LSE, bộ lọc Kalman kết hợp cảm biến (KF) và bộ lọc Kalman Unscented kết hợp cảm biến (UKF), cả ba dùng nguyên mã nguồn và tham số của chương trình định vị có sẵn trên robot. Thực nghiệm được thực hiện trên AMR với tag DWM1001, bốn anchor phủ vùng $4{,}0 \times 8{,}8$~m và quỹ đạo hình chữ nhật $2{,}4 \times 7{,}6$~m; trên ba lần chạy, bốn thuật toán xử lý cùng chuỗi dữ liệu cảm biến và được chấm điểm tại cùng các thời điểm. FusionNet đạt RMSE $0{,}058$~m, giảm $46{,}3\%$ so với LSE ($0{,}108$~m), $46{,}1\%$ so với KF ($0{,}107$~m) và $44{,}7\%$ so với UKF ($0{,}105$~m), và có RMSE thấp nhất trong từng lần chạy; sai số phân vị 95 là $0{,}109$~m và sai số lớn nhất $0{,}182$~m, với độ trễ hai khung (khoảng $0{,}1$~s). Thời gian xử lý của FusionNet là $2{,}8$~ms mỗi bước trên Raspberry Pi 4, nhỏ hơn 6\% chu kỳ khoảng 52~ms giữa hai khung đo.
+
+\textbf{Từ khóa:} định vị trong nhà, UWB, robot di động tự hành, kết hợp cảm biến, KalmanNet, FusionNet, bộ lọc Kalman, GRU.
+
+\chapter*{LỜI CẢM ƠN}
+\addcontentsline{toc}{chapter}{LỜI CẢM ƠN}
+Trước hết, em xin gửi lời cảm ơn sâu sắc tới PGS.TS Đinh Thị Thái Mai, người đã hướng dẫn, góp ý và tạo điều kiện cho em trong suốt quá trình thực hiện khóa luận.
+
+Em xin cảm ơn các thầy cô Khoa Điện tử viễn thông, Trường Đại học Công nghệ, Đại học Quốc gia Hà Nội đã truyền đạt kiến thức nền tảng và hỗ trợ cơ sở vật chất để em tiến hành thực nghiệm.
+
+Em cũng xin cảm ơn các bạn trong nhóm nghiên cứu robot di động đã cùng xây dựng nền tảng AMR, chia sẻ mã nguồn các thuật toán cơ sở và dữ liệu thực nghiệm, giúp các phép so sánh trong khóa luận được thực hiện trên cùng một hệ thống.
+
+Cuối cùng, em xin cảm ơn gia đình đã luôn động viên và ủng hộ em trong những năm học vừa qua.
+
+Do thời gian và kiến thức còn hạn chế, khóa luận không tránh khỏi thiếu sót. Em rất mong nhận được ý kiến đóng góp của quý thầy cô.
+
+\vspace{1cm}
+\begin{flushright}
+\begin{tabular}{c}
+Hà Nội, ngày \dots\ tháng \dots\ năm 2026\\
+Sinh viên\\[2cm]
+Nguyễn Minh Đức
+\end{tabular}
+\end{flushright}
+
+\chapter*{LỜI CAM ĐOAN}
+\addcontentsline{toc}{chapter}{LỜI CAM ĐOAN}
+Em xin cam đoan khóa luận tốt nghiệp ``Thiết kế bộ lọc Kalman sử dụng thuật toán học máy tối ưu cho hệ thống định vị sử dụng công nghệ UWB'' là công trình nghiên cứu của riêng em, được thực hiện dưới sự hướng dẫn của PGS.TS Đinh Thị Thái Mai.
+
+Các số liệu và kết quả trình bày trong khóa luận là trung thực, được thu thập từ thực nghiệm trên nền tảng AMR của phòng thí nghiệm. Mã nguồn của các thuật toán cơ sở (LSE, KF, UKF) không do tác giả viết và được sử dụng nguyên trạng để so sánh. Các tài liệu và kết quả của tác giả khác được trích dẫn đầy đủ.
+
+Em xin hoàn toàn chịu trách nhiệm trước nhà trường về lời cam đoan này.
+
+\vspace{1cm}
+\begin{flushright}
+\begin{tabular}{c}
+Hà Nội, ngày \dots\ tháng \dots\ năm 2026\\
+Sinh viên\\[2cm]
+Nguyễn Minh Đức
+\end{tabular}
+\end{flushright}

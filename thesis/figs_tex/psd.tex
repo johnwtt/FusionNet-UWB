@@ -1,0 +1,14 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, xscale=0.9]
+\draw[->, thick] (0,0) -- (12,0) node[below] {Tần số (GHz)};
+\draw[->, thick] (0,0) -- (0,4.2) node[left, align=right] {Mật độ\\phổ công suất};
+\fill[blue!25, draw=blue!70!black] (3.1,0) rectangle (10.6,0.7);
+\node[blue!60!black, align=center] at (6.85,1.25) {UWB: băng rộng $\ge 500$~MHz, công suất thấp\\(mặt nạ FCC trong nhà $-41{,}3$~dBm/MHz, 3,1--10,6~GHz)};
+\fill[orange!60, draw=orange!80!black] (2.35,0) -- (2.4,3.6) -- (2.5,3.6) -- (2.55,0) -- cycle;
+\node[orange!70!black, align=center] at (2.45,3.95) {Băng hẹp (Wi-Fi, BLE)};
+\foreach \f in {2.4, 3.1, 6.5, 10.6} \draw (\f,0) -- (\f,-0.1) node[below] {\f};
+\end{tikzpicture}
+\caption{Minh họa phổ tín hiệu băng hẹp và tín hiệu UWB (không theo tỷ lệ).}
+\label{fig:psd}
+\end{figure}

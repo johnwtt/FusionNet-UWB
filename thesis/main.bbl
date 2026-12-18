@@ -1,0 +1,104 @@
+\begin{thebibliography}{10}
+
+\bibitem{revach2022kalmannet}
+G.~Revach, N.~Shlezinger, X.~Ni, A.~L. Escoriza, R.~J.~G. van Sloun, and Y.~C.
+  Eldar, ``{KalmanNet}: Neural network aided {Kalman} filtering for partially
+  known dynamics,'' {\em IEEE Transactions on Signal Processing}, vol.~70,
+  pp.~1532--1547, 2022.
+\newblock doi: 10.1109/TSP.2022.3158588, arXiv:2107.10043.
+
+\bibitem{zafari2019survey}
+F.~Zafari, A.~Gkelias, and K.~K. Leung, ``A survey of indoor localization
+  systems and technologies,'' {\em IEEE Communications Surveys \& Tutorials},
+  vol.~21, no.~3, pp.~2568--2599, 2019.
+
+\bibitem{dw1000um}
+Decawave Ltd., {\em {DW1000} User Manual}, 2017.
+
+\bibitem{dang2026revjec}
+M.~D. Dang, T.~P. Nguyen, V.~Q. Pham, G.~L. Ngo, N.~Q. Vu, M.~D. Nguyen, and
+  T.~T.~M. Dinh, ``Evaluation of the applicability of state estimation filters
+  for indoor robot positioning,'' {\em REV Journal on Electronics and
+  Communications}, vol.~16, no.~3, 2026.
+
+\bibitem{thrun2005probabilistic}
+S.~Thrun, W.~Burgard, and D.~Fox, {\em Probabilistic Robotics}.
+\newblock Cambridge, MA: MIT Press, 2005.
+
+\bibitem{fcc2002uwb}
+{Federal Communications Commission}, ``Revision of part 15 of the commission's
+  rules regarding ultra-wideband transmission systems: First report and
+  order.'' FCC 02-48, ET Docket 98-153, 2002.
+
+\bibitem{ieee802154a}
+``{IEEE} standard for information technology -- part 15.4: Wireless {MAC} and
+  {PHY} specifications for low-rate wireless personal area networks --
+  amendment 1: Add alternate {PHYs}.'' IEEE Std 802.15.4a-2007, 2007.
+
+\bibitem{ieee802154z}
+``{IEEE} standard for low-rate wireless networks -- amendment 1: Enhanced ultra
+  wideband ({UWB}) physical layers ({PHYs}) and associated ranging
+  techniques.'' IEEE Std 802.15.4z-2020, 2020.
+
+\bibitem{alarifi2016uwb}
+A.~Alarifi, A.~Al-Salman, M.~Alsaleh, A.~Alnafessah, S.~Al-Hadhrami, M.~A.
+  Al-Ammar, and H.~S. Al-Khalifa, ``Ultra wideband indoor positioning
+  technologies: Analysis and recent advances,'' {\em Sensors}, vol.~16, no.~5,
+  p.~707, 2016.
+
+\bibitem{duong2025telkomnika}
+N.-S. Duong, M.-T. Vu, M.-D. Nguyen, and T.~T.~M. Dinh, ``Experimental
+  validation of positioning and tracking system using ultra-wideband and
+  low-cost microcontroller units,'' {\em TELKOMNIKA (Telecommunication
+  Computing Electronics and Control)}, vol.~23, no.~5, p.~1363, 2025.
+
+\bibitem{dwm1001ds}
+Decawave Ltd., {\em {DWM1001C} Datasheet}, 2017.
+
+\bibitem{barshalom2001estimation}
+Y.~Bar-Shalom, X.~R. Li, and T.~Kirubarajan, {\em Estimation with Applications
+  to Tracking and Navigation}.
+\newblock New York: Wiley, 2001.
+
+\bibitem{chen2017mcckf}
+B.~Chen, X.~Liu, H.~Zhao, and J.~C. Principe, ``Maximum correntropy {Kalman}
+  filter,'' {\em Automatica}, vol.~76, pp.~70--77, 2017.
+
+\bibitem{duc2026atc}
+M.~D. Nguyen, G.~L. Ngo, M.~D. Dang, T.~P. Nguyen, and T.~T.~M. Dinh, ``Neural
+  network-aided {Kalman} filtering for indoor positioning autonomous vehicle
+  system,'' in {\em Proceedings of the 2026 International Conference on
+  Advanced Technologies for Communications ({ATC} 2026)}, 2026.
+
+\bibitem{gezici2005uwb}
+S.~Gezici, Z.~Tian, G.~B. Giannakis, H.~Kobayashi, A.~F. Molisch, H.~V. Poor,
+  and Z.~Sahinoglu, ``Localization via ultra-wideband radios: A look at
+  positioning aspects for future sensor networks,'' {\em IEEE Signal Processing
+  Magazine}, vol.~22, no.~4, pp.~70--84, 2005.
+
+\bibitem{kalman1960}
+R.~E. Kalman, ``A new approach to linear filtering and prediction problems,''
+  {\em Journal of Basic Engineering}, vol.~82, no.~1, pp.~35--45, 1960.
+
+\bibitem{julier2004unscented}
+S.~J. Julier and J.~K. Uhlmann, ``Unscented filtering and nonlinear
+  estimation,'' {\em Proceedings of the IEEE}, vol.~92, no.~3, pp.~401--422,
+  2004.
+
+\bibitem{wan2000ukf}
+E.~A. Wan and R.~van~der Merwe, ``The unscented {Kalman} filter for nonlinear
+  estimation,'' in {\em Proceedings of the IEEE Adaptive Systems for Signal
+  Processing, Communications, and Control Symposium}, pp.~153--158, 2000.
+
+\bibitem{cho2014gru}
+K.~Cho, B.~van Merri{\"e}nboer, C.~Gulcehre, D.~Bahdanau, F.~Bougares,
+  H.~Schwenk, and Y.~Bengio, ``Learning phrase representations using {RNN}
+  encoder--decoder for statistical machine translation,'' in {\em Proceedings
+  of the Conference on Empirical Methods in Natural Language Processing
+  (EMNLP)}, pp.~1724--1734, 2014.
+
+\bibitem{kingma2015adam}
+D.~P. Kingma and J.~Ba, ``Adam: A method for stochastic optimization,'' in {\em
+  International Conference on Learning Representations (ICLR)}, 2015.
+
+\end{thebibliography}

@@ -1,0 +1,251 @@
+\chapter{TỔNG QUAN VỀ ĐỊNH VỊ TRONG NHÀ VÀ CÔNG NGHỆ UWB}
+Chương này trình bày nền tảng của bài toán định vị AMR trong nhà: các công nghệ định vị phổ biến, nguyên lý đo khoảng cách của UWB, các nguồn sai số đặc trưng và vai trò của kết hợp cảm biến. Các phương pháp lọc có hỗ trợ học máy, trong đó có KalmanNet, được trình bày ở Mục~\ref{sec:knet}.
+
+\section{Robot di động tự hành và bài toán định vị}
+AMR là robot có khả năng tự lập kế hoạch và di chuyển trong môi trường làm việc mà không cần đường dẫn cố định như dải từ hay vạch sơn; Hình~\ref{fig:amr} là một ví dụ dùng trong kho hàng. Để điều khiển bám quỹ đạo, bộ điều khiển cần biết tư thế của robot gồm vị trí $(x, y)$ và góc hướng $\theta$ trong hệ tọa độ toàn cục gắn với nhà xưởng. Bài toán định vị vì vậy là ước lượng trạng thái này theo thời gian (Hình~\ref{fig:frames}) từ các phép đo của cảm biến trên robot và của hạ tầng định vị.
+\input{figs_tex/amr}
+
+\input{figs_tex/frames}
+
+
+Các cảm biến nội tại như encoder bánh xe và IMU cho biết chuyển động tương đối với tần số cao và ít nhiễu trong thời gian ngắn, nhưng sai số tích lũy theo quãng đường do trượt bánh, sai số bán kính bánh và trôi con quay hồi chuyển~\cite{thrun2005probabilistic}. Ngược lại, hệ thống định vị vô tuyến như UWB cho vị trí tuyệt đối không tích lũy sai số, nhưng từng phép đo có nhiễu và có thể chứa giá trị ngoại lai. Hai nguồn thông tin này bổ sung cho nhau, và việc kết hợp chúng một cách tối ưu là trọng tâm của khóa luận.
+
+Yêu cầu đối với hệ thống định vị AMR gồm: sai số vị trí nhỏ so với bề rộng lối đi, ước lượng liên tục, không nhảy đột ngột, độ trễ thấp để vòng điều khiển không dao động và khối lượng tính toán đủ nhỏ để chạy trên máy tính nhúng.
+
+\section{Các công nghệ định vị trong nhà}
+Bảng~\ref{tab:tech} so sánh định tính các công nghệ định vị trong nhà thường gặp~\cite{zafari2019survey}. Wi-Fi và BLE tận dụng hạ tầng sẵn có nhưng dựa chủ yếu vào cường độ tín hiệu, vốn biến động mạnh theo môi trường, nên sai số thường ở mức mét. Định vị bằng camera hoặc LiDAR cho độ chính xác cao nhưng đòi hỏi tính toán lớn và nhạy với thay đổi của môi trường. UWB đo thời gian bay của xung rất hẹp, cho độ chính xác cỡ decimet với chi phí và công suất vừa phải, nên là lựa chọn phù hợp cho AMR trong nhà xưởng.
+
+\begin{table}[ht]
+\centering
+\caption{So sánh định tính một số công nghệ định vị trong nhà~\cite{zafari2019survey}.}
+\label{tab:tech}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Công nghệ & Nguyên lý chính & Độ chính xác điển hình & Chi phí & Ghi chú\\
+\midrule
+Wi-Fi & RSSI, fingerprint & 1--5 m & Thấp & Dùng hạ tầng sẵn có\\
+BLE & RSSI & 1--5 m & Thấp & Công suất rất thấp\\
+RFID & Phát hiện hiện diện & Mức vùng & Thấp & Phù hợp nhận dạng\\
+Camera, LiDAR & Đặc trưng hình học & cm--dm & Cao & Tính toán lớn\\
+UWB & ToA, TWR, TDoA & cm--dm & Trung bình & Bền với đa đường\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tổng quan về công nghệ UWB}
+\subsection{Định nghĩa và lịch sử phát triển}
+\textbf{Định nghĩa.} Băng thông siêu rộng (UWB) là phương thức truyền vô tuyến mà tín hiệu chiếm một dải tần rất rộng so với tần số trung tâm. Theo quy định của Ủy ban Truyền thông Liên bang Hoa Kỳ (FCC), một tín hiệu được xem là UWB nếu băng thông tuyệt đối đo tại điểm $-10$~dB đạt ít nhất 500~MHz, hoặc băng thông phân số đạt ít nhất 20\%~\cite{fcc2002uwb}:
+\begin{equation}
+B = f_H - f_L \ \ge\ 500~\mathrm{MHz}
+\qquad\text{hoặc}\qquad
+B_f = \frac{2(f_H - f_L)}{f_H + f_L} \ \ge\ 0{,}2,
+\end{equation}
+với $f_H$ và $f_L$ là tần số cao nhất và thấp nhất tại mức $-10$~dB. Để so sánh, một kênh Wi-Fi thông dụng rộng 20 đến 80~MHz và một kênh BLE chỉ rộng khoảng 2~MHz.
+
+\textbf{Lịch sử.} Ý tưởng truyền tin bằng các xung rất ngắn đã có từ những thí nghiệm vô tuyến đầu tiên, nhưng UWB hiện đại phát triển chủ yếu qua nghiên cứu radar xung và các ứng dụng quân sự từ những năm 1960 đến 1990. Bước ngoặt đến năm 2002, khi FCC cho phép thiết bị UWB hoạt động không cần cấp phép trong dải 3,1 đến 10,6~GHz với mật độ phổ công suất bức xạ không quá $-41{,}3$~dBm/MHz~\cite{fcc2002uwb}, mở đường cho các sản phẩm thương mại. Năm 2007, chuẩn IEEE 802.15.4a bổ sung lớp vật lý UWB dạng xung (IR-UWB) với khả năng đo khoảng cách cho mạng cảm biến công suất thấp~\cite{ieee802154a}. Lớp vật lý này sau đó được hợp nhất vào chuẩn IEEE 802.15.4. Năm 2020, bản sửa đổi IEEE 802.15.4z bổ sung các cơ chế đo khoảng cách an toàn, chống giả mạo khoảng cách bằng chuỗi dấu thời gian được mã hóa~\cite{ieee802154z}. Song song với chuẩn hóa, UWB được đưa vào điện thoại thông minh từ năm 2019, các liên minh công nghiệp như FiRa Consortium được thành lập để bảo đảm khả năng tương thích, và ngành ô tô dùng UWB cho chìa khóa kỹ thuật số. Hình~\ref{fig:timeline} tóm tắt các mốc này.
+
+\input{figs_tex/timeline}
+
+\subsection{Nguyên lý hoạt động}
+\textbf{Truyền xung.} Khác với các hệ thống băng hẹp điều chế một sóng mang liên tục, IR-UWB truyền thông tin bằng chuỗi xung có độ rộng cỡ nano giây hoặc nhỏ hơn. Theo tính chất của biến đổi Fourier, xung càng ngắn thì phổ càng rộng: xung rộng khoảng 2~ns chiếm băng thông khoảng 500~MHz. Năng lượng của mỗi xung được trải trên dải tần rộng này, nên mật độ phổ công suất rất thấp, gần mức tạp âm của các máy thu băng hẹp (Hình~\ref{fig:psd}). Nhờ vậy UWB có thể dùng chung phổ với các hệ thống khác mà ít gây nhiễu cho chúng.
+
+\input{figs_tex/psd}
+
+\textbf{Cấu trúc khung tin.} Trong chuẩn IEEE 802.15.4, một khung UWB gồm phần mở đầu (preamble) là một chuỗi ký hiệu đã biết lặp lại nhiều lần, dấu phân cách bắt đầu khung (SFD), phần tiêu đề lớp vật lý (PHR) và phần dữ liệu~\cite{ieee802154a}. Phần mở đầu được máy thu dùng để đồng bộ và ước lượng đáp ứng xung của kênh. Thời điểm đến của khung được gắn với một điểm mốc xác định trong khung, ngay sau SFD. Phần mở đầu càng dài thì năng lượng tích lũy càng lớn, ước lượng kênh càng tốt và tầm hoạt động càng xa, đổi lại thời gian chiếm kênh tăng.
+
+\textbf{Kênh tần số và tốc độ.} Bảng~\ref{tab:dw1000} liệt kê các kênh và chế độ mà chip DW1000 hỗ trợ theo chuẩn IEEE 802.15.4~\cite{dw1000um}. Các kênh thường dùng rộng 499,2~MHz trong đó kênh 4 và kênh 7 là các kênh rộng hơn. Tốc độ dữ liệu có ba mức 110~kbps, 850~kbps và 6,8~Mbps. Tốc độ thấp kết hợp với phần mở đầu dài cho tầm xa hơn, tốc độ cao cho thời gian khung ngắn hơn, cho phép nhiều phép đo hơn mỗi giây.
+
+\begin{table}[ht]
+\centering
+\caption{Các kênh và chế độ hoạt động của chip DW1000~\cite{dw1000um}.}
+\label{tab:dw1000}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Kênh & 1 & 2 & 3 & 4 & 5 & 7\\
+\midrule
+Tần số trung tâm (MHz) & 3494,4 & 3993,6 & 4492,8 & 3993,6 & 6489,6 & 6489,6\\
+Băng thông (MHz) & 499,2 & 499,2 & 499,2 & 1331,2 & 499,2 & 1081,6\\
+\midrule
+\multicolumn{7}{@{}l}{Tốc độ dữ liệu: 110~kbps, 850~kbps, 6,8~Mbps.\quad Tần số lặp xung trung bình: 16 hoặc 64~MHz}\\
+\multicolumn{7}{@{}l}{Độ dài phần mở đầu: 64 đến 4096 ký hiệu}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Từ đo thời gian đến định vị.} Đặc tính quan trọng nhất của UWB đối với định vị là độ phân giải thời gian cao: các thành phần đa đường cách nhau vài chục centimet đã có thể được phân biệt, nên máy thu xác định được thời điểm đến của đường truyền thẳng với độ chính xác cao. Từ thời điểm đến, khoảng cách giữa hai thiết bị được tính theo thời gian bay (Mục~\ref{sec:ranging}). Khi có khoảng cách tới nhiều điểm tham chiếu đã biết tọa độ, vị trí được xác định bằng các phương pháp hình học~\cite{alarifi2016uwb}.
+
+\subsection{Ưu điểm và hạn chế}
+Các ưu điểm chính của UWB cho định vị trong nhà gồm:
+\begin{itemize}
+\item \textbf{Độ chính xác cao:} sai số đo khoảng cách cỡ centimet đến decimet trong điều kiện LOS, tốt hơn một đến hai bậc so với các phương pháp dựa trên cường độ tín hiệu như Wi-Fi hay BLE.
+\item \textbf{Bền với đa đường:} xung ngắn giúp tách đường truyền thẳng khỏi các đường phản xạ, vốn là nguồn sai số chính trong nhà.
+\item \textbf{Công suất thấp và ít gây nhiễu:} mật độ phổ công suất thấp cho phép thiết bị chạy pin lâu và dùng chung phổ với các hệ thống khác.
+\item \textbf{Độ trễ thấp và tần số cập nhật cao:} mỗi phép đo chỉ cần vài bản tin ngắn, đủ cho theo dõi vật thể chuyển động theo thời gian thực.
+\end{itemize}
+Bên cạnh đó, UWB có các hạn chế cần được xử lý ở tầng thuật toán: khi đường truyền thẳng bị che bởi người, kim loại hoặc tường, khoảng cách đo bị kéo dài và có đuôi nặng, trễ ăng-ten và hướng ăng-ten tạo độ lệch khác nhau giữa các anchor, hệ thống cần hạ tầng anchor được lắp đặt và đo tọa độ chính xác và tầm hoạt động ngắn hơn các hệ thống băng hẹp ở cùng mức công suất~\cite{alarifi2016uwb}. Những hạn chế này là lý do cần kết hợp UWB với cảm biến chuyển động và ước lượng các sai lệch trong khi chạy, như thuật toán đề xuất ở Chương~\ref{ch:method}.
+
+\subsection{Ứng dụng thực tiễn}
+\begin{itemize}
+\item \textbf{Định vị thời gian thực trong công nghiệp:} các hệ thống RTLS dùng UWB theo dõi hàng hóa, công cụ, xe nâng, AGV và AMR trong nhà máy và kho hàng, nơi cần độ chính xác cỡ decimet để phân biệt vị trí giữa các kệ hàng; một hệ thống định vị và theo dõi UWB dùng vi điều khiển giá thành thấp đã được kiểm chứng thực nghiệm trong~\cite{duong2025telkomnika}. Đây là nhóm ứng dụng trực tiếp của khóa luận.
+\item \textbf{Điện tử tiêu dùng:} UWB được tích hợp vào điện thoại, đồng hồ và thẻ định vị để tìm đồ vật, xác định hướng tới thiết bị khác và chia sẻ dữ liệu theo vị trí.
+\item \textbf{Chìa khóa kỹ thuật số và kiểm soát ra vào:} khoảng cách đo bằng UWB xác định chủ xe có thực sự ở gần xe hay không. Cơ chế đo khoảng cách an toàn của IEEE 802.15.4z giúp chống tấn công chuyển tiếp tín hiệu, điểm yếu của các hệ thống chỉ dựa vào cường độ tín hiệu.
+\item \textbf{Radar cảm nhận:} radar UWB phát hiện sự hiện diện, theo dõi chuyển động và ước lượng nhịp thở, nhịp tim không tiếp xúc, ứng dụng trong giám sát sức khỏe và tìm kiếm cứu nạn.
+\end{itemize}
+
+\subsection{Module DWM1001}
+\textbf{Cấu tạo.} DWM1001 là module UWB của Decawave (nay thuộc Qorvo) dành cho định vị~\cite{dwm1001ds}. Module tích hợp trên một bo mạch kích thước khoảng $19 \times 26$~mm (Hình~\ref{fig:dwm1001}):
+\begin{itemize}
+\item chip thu phát UWB DW1000, đảm nhiệm điều chế, giải điều chế, ước lượng kênh và ghi dấu thời gian phát, thu với đơn vị khoảng 15,65~ps~\cite{dw1000um}
+\item vi điều khiển Nordic nRF52832 (lõi ARM Cortex-M4, có Bluetooth Low Energy), nối với DW1000 qua SPI, chạy phần mềm điều khiển giao thức đo khoảng cách và giao tiếp với thiết bị chủ qua UART, SPI hoặc USB của bo phát triển
+\item ăng-ten UWB dạng chip, mạch nguồn và các linh kiện cao tần
+\item cảm biến gia tốc ba trục LIS2DH12, nối với vi điều khiển qua I\textsuperscript{2}C, dùng để phát hiện chuyển động và tiết kiệm năng lượng khi thiết bị đứng yên.
+\end{itemize}
+Vì ăng-ten và mạch cao tần đã được thiết kế sẵn và đo kiểm, người dùng không cần tự thiết kế phần vô tuyến, chỉ cần cấp nguồn và lập trình giao thức.
+
+\input{figs_tex/dwm1001}
+
+\textbf{Vai trò trong hệ thống.} Trong khóa luận, năm module DWM1001 được sử dụng: bốn module cố định quanh vùng làm việc làm anchor, một module gắn trên AMR làm tag. Tag lần lượt đo khoảng cách tới từng anchor và gửi kết quả về Raspberry Pi qua cổng USB dưới dạng bản tin văn bản gồm mã anchor và khoảng cách tính bằng milimét. Chuỗi khoảng cách này, cùng với vận tốc và góc hướng từ vi điều khiển của robot, là toàn bộ dữ liệu đầu vào của các thuật toán định vị được so sánh trong khóa luận.
+
+\newcommand{\uwbrangingtheory}{%
+\section{Đo khoảng cách và định vị dựa trên UWB}\label{sec:ranging}
+\subsection{Thời điểm đến và thời gian bay}
+\textbf{Nguyên lý.} Sóng vô tuyến lan truyền trong không khí với tốc độ xấp xỉ tốc độ ánh sáng $c \approx 2{,}998 \times 10^8$~m/s. Nếu biết thời điểm phát $t_{\mathrm{tx}}$ và thời điểm đến $t_{\mathrm{rx}}$ của cùng một tín hiệu, thời gian bay (ToF) và khoảng cách giữa máy phát và máy thu là (Hình~\ref{fig:toa})
+\begin{equation}
+T_{\mathrm{tof}} = t_{\mathrm{rx}} - t_{\mathrm{tx}},\qquad d = c\,T_{\mathrm{tof}} .
+\end{equation}
+Vì $c$ rất lớn, độ chính xác của khoảng cách phụ thuộc hoàn toàn vào độ chính xác đo thời gian: sai số $1$~ns tương ứng khoảng $30$~cm. Bảng~\ref{tab:tof} cho một số giá trị quy đổi. Trong thực nghiệm của khóa luận, khoảng cách đo được từ tag tới các anchor nằm trong khoảng $1{,}5$~m đến $9{,}2$~m, ứng với thời gian bay chỉ từ khoảng 5 đến 31~ns.
+
+\begin{table}[ht]
+\centering
+\caption{Quy đổi giữa thời gian và khoảng cách khi tín hiệu lan truyền với tốc độ $c$.}
+\label{tab:tof}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Thời gian & 15,65~ps & 100~ps & 1~ns & 10~ns & 30~ns & 1~$\mu$s\\
+Khoảng cách & 4,7~mm & 3,0~cm & 30~cm & 3,0~m & 9,0~m & 300~m\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Xác định thời điểm đến.} Tín hiệu thu được là tổng của nhiều bản sao trễ và suy hao của xung phát, mỗi bản sao ứng với một đường truyền:
+\begin{equation}
+r(t) = \sum_{l=0}^{L-1} \alpha_l\, s(t - \tau_l) + n(t),
+\end{equation}
+trong đó $s(t)$ là xung phát, $\alpha_l$ và $\tau_l$ là biên độ và độ trễ của đường thứ $l$, và $n(t)$ là tạp âm. Khoảng cách cần đo ứng với đường đến sớm nhất $\tau_0$ (đường truyền thẳng), không phải đường mạnh nhất. Bộ thu UWB ước lượng đáp ứng xung của kênh bằng cách tương quan tín hiệu thu với chuỗi mở đầu đã biết, rồi tìm cạnh lên của xung đầu tiên vượt ngưỡng tạp âm. Khi đường truyền thẳng bị che, xung đầu tiên yếu hoặc không còn, và bộ thu có thể chọn nhầm một đường phản xạ đến sau, khi đó khoảng cách đo luôn dài hơn thực tế (Mục~\ref{sec:uwb_err}).
+
+\textbf{Vai trò của băng thông.} Hai đường truyền chỉ phân biệt được nếu chênh lệch độ trễ của chúng lớn hơn độ rộng xung, xấp xỉ $1/B$ với $B$ là băng thông. Với tín hiệu băng hẹp cỡ 20~MHz như Wi-Fi, độ rộng xung khoảng 50~ns, tương ứng 15~m, nên đường thẳng và các đường phản xạ trong phòng chồng lên nhau. Với UWB có $B \ge 500$~MHz, độ rộng xung chỉ khoảng 2~ns, tương ứng 60~cm, đủ để tách đường truyền thẳng khỏi phần lớn các đường phản xạ trong nhà. Nhờ ước lượng cạnh lên của xung thay vì chỉ lấy mẫu thô, độ chính xác thời gian thực tế còn tốt hơn nhiều so với độ rộng xung.
+
+\textbf{Giới hạn lý thuyết.} Với kênh một đường và tạp âm Gauss trắng, phương sai của mọi ước lượng không chệch của thời điểm đến bị chặn dưới bởi cận Cramér--Rao~\cite{gezici2005uwb}:
+\begin{equation}
+\mathrm{var}(\hat{\tau}) \ \ge\ \frac{1}{8\pi^2 \beta^2\, \mathrm{SNR}},\qquad
+\beta^2 = \frac{\int f^2 |S(f)|^2\, df}{\int |S(f)|^2\, df},
+\end{equation}
+trong đó $S(f)$ là phổ của xung, $\beta$ là băng thông hiệu dụng và SNR là tỷ số tín hiệu trên tạp âm. Độ lệch chuẩn của sai số thời gian giảm tỷ lệ nghịch với băng thông hiệu dụng và với căn bậc hai của SNR, giải thích vì sao UWB đạt độ chính xác cỡ centimet trong khi các tín hiệu băng hẹp không đạt được. Trên thực tế, sai số khoảng cách của UWB chủ yếu đến từ đa đường và che khuất, lớn hơn nhiều so với cận này.
+
+\textbf{Độ phân giải dấu thời gian.} Chip DW1000 ghi dấu thời gian truyền và nhận theo một bộ đếm 40 bit với đơn vị khoảng 15,65~ps, tương ứng khoảng 4,7~mm~\cite{dw1000um}. Độ phân giải này nhỏ hơn nhiều so với nhiễu đo thực tế, nên không phải là yếu tố giới hạn độ chính xác.
+
+\textbf{Trễ ăng-ten.} Dấu thời gian được ghi tại một điểm bên trong chip, không phải tại ăng-ten. Thời gian tín hiệu đi qua mạch tương tự và ăng-ten khi phát và khi thu cộng thêm một khoảng trễ gần như không đổi vào mỗi phép đo, lớn hơn nhiều so với độ chính xác cần đạt. Trễ này được bù bằng một hằng số hiệu chuẩn cho mỗi thiết bị.
+
+\textbf{Yêu cầu đồng bộ.} Công thức trên giả thiết $t_{\mathrm{tx}}$ và $t_{\mathrm{rx}}$ được đo bằng cùng một thang thời gian. Nếu đồng hồ của máy thu lệch pha $\delta$ so với máy phát, khoảng cách đo bị sai $c\,\delta$: chỉ cần lệch $1~\mu$s, sai số đã là 300~m. Đồng bộ hai thiết bị độc lập tới mức nano giây là rất khó, nên ToA một chiều ít được dùng trực tiếp. Có hai cách tránh yêu cầu này. Cách thứ nhất là đo hai chiều (TWR), trong đó mỗi khoảng thời gian chỉ được đo bằng đồng hồ của một thiết bị, như trình bày ở các mục tiếp theo. Cách thứ hai là chênh lệch thời điểm đến (TDoA), trong đó các anchor được đồng bộ với nhau và tag chỉ phát. Vị trí được tính từ hiệu thời điểm đến tại các anchor, nên không cần đồng bộ tag với hạ tầng.
+
+\input{figs_tex/toa}
+
+\subsection{Đo hai chiều một phía (SS-TWR)}
+\textbf{Trình tự bản tin.} SS-TWR chỉ cần hai bản tin (Hình~\ref{fig:sstwr}). Tag phát bản tin \emph{Poll} và ghi dấu thời gian phát $t_1$ theo đồng hồ của mình. Anchor nhận bản tin tại $t_2$ theo đồng hồ của anchor, chờ một khoảng xử lý đã định trước rồi phát bản tin \emph{Response} tại $t_3$, trong đó gửi kèm hai dấu thời gian $t_2$ và $t_3$. Tag nhận \emph{Response} tại $t_4$. Từ bốn dấu thời gian, tag tính được thời gian khứ hồi và thời gian trả lời:
+\begin{equation}
+T_{\mathrm{round}} = t_4 - t_1,\qquad T_{\mathrm{reply}} = t_3 - t_2 .
+\end{equation}
+Mỗi hiệu chỉ dùng đồng hồ của một thiết bị: $T_{\mathrm{round}}$ được đo bởi tag, $T_{\mathrm{reply}}$ được đo bởi anchor. Vì vậy phương pháp không cần đồng bộ hai đồng hồ về pha.
+
+\textbf{Ước lượng thời gian bay.} Trong khoảng $T_{\mathrm{round}}$, tín hiệu đi hai lần quãng đường giữa hai thiết bị, cộng với thời gian anchor giữ bản tin. Do đó
+\begin{equation}
+T_{\mathrm{round}} = 2T_{\mathrm{tof}} + T_{\mathrm{reply}}
+\quad\Rightarrow\quad
+\hat{T}_{\mathrm{tof}} = \tfrac{1}{2}\left(T_{\mathrm{round}} - T_{\mathrm{reply}}\right),\qquad
+\hat{d} = c\,\hat{T}_{\mathrm{tof}} .
+\end{equation}
+
+\textbf{Ảnh hưởng của sai lệch tần số đồng hồ.} Đồng hồ của mỗi thiết bị được tạo từ một bộ dao động thạch anh có sai số tần số nhỏ, thường vài đến vài chục phần triệu (ppm). Gọi $e_A$ và $e_B$ là sai số tương đối của đồng hồ tag và anchor, các khoảng thời gian đo được là $\tilde{T}_{\mathrm{round}} = (1 + e_A)T_{\mathrm{round}}$ và $\tilde{T}_{\mathrm{reply}} = (1 + e_B)T_{\mathrm{reply}}$. Thay vào công thức ước lượng và dùng $T_{\mathrm{round}} \approx T_{\mathrm{reply}}$ vì $T_{\mathrm{tof}} \ll T_{\mathrm{reply}}$:
+\begin{equation}
+\hat{T}_{\mathrm{tof}} - T_{\mathrm{tof}} \approx e_A T_{\mathrm{tof}} + \tfrac{1}{2}(e_A - e_B)\,T_{\mathrm{reply}} .
+\end{equation}
+Số hạng đầu không đáng kể vì $T_{\mathrm{tof}}$ chỉ cỡ chục nano giây. Số hạng thứ hai tỷ lệ với $T_{\mathrm{reply}}$, vốn lớn hơn $T_{\mathrm{tof}}$ hàng nghìn lần, nên chi phối sai số. Ví dụ, với chênh lệch tần số $e_A - e_B = 10$~ppm và $T_{\mathrm{reply}} = 300~\mu$s, sai số thời gian là $1{,}5$~ns, tương ứng sai số khoảng cách khoảng $0{,}45$~m.
+
+\textbf{Cách giảm sai số.} Có hai biện pháp. Thứ nhất, giữ $T_{\mathrm{reply}}$ càng ngắn càng tốt, nhờ lập lịch phát bản tin \emph{Response} ở một thời điểm định trước ngay sau khi nhận \emph{Poll}. Thứ hai, ước lượng chênh lệch tần số $e_A - e_B$ từ chính tín hiệu thu được: bộ thu của DW1000 theo dõi độ lệch tần số sóng mang của gói tin đến, từ đó suy ra sai lệch đồng hồ giữa hai thiết bị và hiệu chỉnh $T_{\mathrm{reply}}$~\cite{dw1000um}.
+
+\textbf{Ưu và nhược điểm.} SS-TWR chỉ cần hai bản tin cho mỗi phép đo, nên có độ trễ thấp, tiêu thụ năng lượng ít và cho phép tần số cập nhật cao khi tag đo lần lượt nhiều anchor. Đổi lại, độ chính xác phụ thuộc trực tiếp vào độ ổn định tần số của hai đồng hồ và vào việc hiệu chỉnh sai lệch tần số.
+
+\input{figs_tex/sstwr}
+
+\subsection{Đo hai chiều hai phía (DS-TWR)}
+\textbf{Trình tự bản tin.} DS-TWR bổ sung một bản tin thứ ba để mỗi thiết bị cùng đo một thời gian khứ hồi (Hình~\ref{fig:dstwr}). Tag phát \emph{Poll} tại $t_1$, anchor nhận tại $t_2$ và phát \emph{Response} tại $t_3$, tag nhận tại $t_4$ và phát \emph{Final} tại $t_5$, anchor nhận tại $t_6$. Bốn khoảng thời gian thu được là
+\begin{equation}
+T_{\mathrm{round},1} = t_4 - t_1,\quad T_{\mathrm{reply},1} = t_3 - t_2,\quad
+T_{\mathrm{round},2} = t_6 - t_3,\quad T_{\mathrm{reply},2} = t_5 - t_4,
+\end{equation}
+trong đó $T_{\mathrm{round},1}$ và $T_{\mathrm{reply},2}$ được đo bởi tag, $T_{\mathrm{reply},1}$ và $T_{\mathrm{round},2}$ được đo bởi anchor. Bản tin \emph{Final} mang các dấu thời gian của tag sang anchor, hoặc một bản tin báo cáo thứ tư mang kết quả ngược về tag, tùy nơi cần dùng khoảng cách.
+
+\textbf{Ước lượng thời gian bay.} Mỗi chu trình khứ hồi cho một phương trình $T_{\mathrm{round},j} = 2T_{\mathrm{tof}} + T_{\mathrm{reply},j}$. Cách kết hợp đơn giản nhất là lấy trung bình hai ước lượng SS-TWR:
+\begin{equation}
+\hat{T}_{\mathrm{tof}}^{\mathrm{sym}} = \tfrac{1}{4}\left(T_{\mathrm{round},1} - T_{\mathrm{reply},1} + T_{\mathrm{round},2} - T_{\mathrm{reply},2}\right).
+\end{equation}
+Với cách này, sai số do lệch tần số của hai chu trình triệt tiêu nhau khi hai thời gian trả lời bằng nhau, nhưng vẫn còn sai số tỷ lệ với hiệu $T_{\mathrm{reply},1} - T_{\mathrm{reply},2}$. Công thức bất đối xứng do Decawave đề xuất loại bỏ yêu cầu này:
+\begin{equation}
+\hat{T}_{\mathrm{tof}} = \frac{T_{\mathrm{round},1}T_{\mathrm{round},2} - T_{\mathrm{reply},1}T_{\mathrm{reply},2}}{T_{\mathrm{round},1} + T_{\mathrm{round},2} + T_{\mathrm{reply},1} + T_{\mathrm{reply},2}} .
+\end{equation}
+Có thể kiểm tra trực tiếp: thay $T_{\mathrm{round},j} = 2T_{\mathrm{tof}} + T_{\mathrm{reply},j}$ vào tử số được $4T_{\mathrm{tof}}^2 + 2T_{\mathrm{tof}}(T_{\mathrm{reply},1} + T_{\mathrm{reply},2})$, còn mẫu số bằng $4T_{\mathrm{tof}} + 2(T_{\mathrm{reply},1} + T_{\mathrm{reply},2})$, nên tỷ số đúng bằng $T_{\mathrm{tof}}$ với mọi giá trị của hai thời gian trả lời.
+
+\textbf{Ảnh hưởng của sai lệch tần số đồng hồ.} Khi đồng hồ có sai số $e_A$ và $e_B$, các khoảng đo bởi tag nhân với $(1 + e_A)$ và các khoảng đo bởi anchor nhân với $(1 + e_B)$. Với công thức bất đối xứng, sai số ước lượng xấp xỉ
+\begin{equation}
+\hat{T}_{\mathrm{tof}} - T_{\mathrm{tof}} \approx \tfrac{1}{2}(e_A + e_B)\,T_{\mathrm{tof}},
+\end{equation}
+tức chỉ tỷ lệ với thời gian bay chứ không với thời gian trả lời. Với $e_A + e_B = 40$~ppm và khoảng cách 9~m ($T_{\mathrm{tof}} \approx 30$~ns), sai số chỉ khoảng $0{,}6$~ps, tương ứng dưới $0{,}2$~mm, nhỏ hơn rất nhiều so với nhiễu đo thực tế. Nhờ vậy, DS-TWR cho phép dùng thời gian trả lời dài và không cần hiệu chỉnh tần số.
+
+\textbf{Ưu và nhược điểm.} DS-TWR đổi độ chính xác lấy chi phí: mỗi phép đo cần ba đến bốn bản tin thay vì hai, làm tăng thời gian chiếm kênh, năng lượng và độ trễ, và giảm số phép đo mỗi giây khi tag phải đo lần lượt nhiều anchor. Trong cả hai phương pháp, các nguồn sai số không phụ thuộc đồng hồ, như trễ ăng-ten chưa hiệu chuẩn, đa đường và che khuất (Mục~\ref{sec:uwb_err}), vẫn còn nguyên và là nguyên nhân chính của sai số khoảng cách trong thực tế.
+
+\input{figs_tex/dstwr}
+
+\begin{table}[ht]
+\centering
+\caption{So sánh SS-TWR và DS-TWR.}
+\label{tab:twr}
+\small
+\begin{tabular}{@{}p{4.2cm}p{4.9cm}p{4.9cm}@{}}
+\toprule
+Tiêu chí & SS-TWR & DS-TWR (bất đối xứng)\\
+\midrule
+Số bản tin mỗi phép đo & 2 & 3 (hoặc 4 nếu gửi kết quả về tag)\\
+Sai số do lệch tần số & $\approx \frac{1}{2}(e_A - e_B)\,T_{\mathrm{reply}}$, có thể cỡ decimet & $\approx \frac{1}{2}(e_A + e_B)\,T_{\mathrm{tof}}$, không đáng kể\\
+Yêu cầu về $T_{\mathrm{reply}}$ & Càng ngắn càng tốt, cần hiệu chỉnh tần số & Không ràng buộc\\
+Độ trễ, năng lượng & Thấp & Cao hơn\\
+Tần số cập nhật tối đa & Cao & Thấp hơn\\
+Sai số do ăng-ten, đa đường, NLOS & Còn nguyên & Còn nguyên\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Từ khoảng cách đến vị trí}
+Với bốn anchor đã biết tọa độ, vị trí của tag được xác định là giao của các mặt cầu có bán kính bằng khoảng cách đo được (trilateration). Do anchor và tag ở các độ cao khác nhau, khoảng cách đo là khoảng cách nghiêng trong không gian ba chiều. Do đó bài toán 2D cần chiếu khoảng cách này xuống mặt phẳng hoặc đưa độ cao vào mô hình đo. Các cách giải cụ thể được trình bày ở Chương~\ref{ch:theory}.
+}
+
+\section{Các nguồn sai số trong định vị UWB}\label{sec:uwb_err}
+\begin{itemize}
+\item \textbf{Nhiễu đo ngẫu nhiên:} dao động của ước lượng thời điểm đến do tạp âm, thường có độ lệch chuẩn vài centimet đến một vài decimet.
+\item \textbf{Đa đường và mất đường truyền thẳng (NLOS):} khi đường truyền thẳng bị che, xung đầu tiên đến trễ hơn hoặc bị phát hiện nhầm, làm khoảng cách đo luôn dài hơn thực tế và có đuôi nặng (Hình~\ref{fig:nlos}).
+\item \textbf{Giá trị ngoại lai và lỗi hệ thống:} các phép đo sai lệch hàng mét, hoặc một anchor trả về giá trị bị đóng băng, xuất hiện không thường xuyên nhưng có thể làm hỏng nghiệm LSE.
+\item \textbf{Sai số hình học:} độ nhạy của vị trí với sai số khoảng cách phụ thuộc vào vị trí tương đối giữa tag và anchor, thể hiện qua hệ số suy giảm độ chính xác hình học.
+\end{itemize}
+
+\input{figs_tex/nlos}
+
+\section{UWB và kết hợp cảm biến}
+Kết hợp cảm biến (SF) kết hợp phép đo tuyệt đối của UWB với chuyển động tương đối từ encoder và IMU. Bộ lọc dùng odometry để dự đoán vị trí kế tiếp, sau đó dùng UWB để hiệu chỉnh, nhờ vậy nhiễu UWB được làm mượt, còn trôi của odometry được UWB kéo về. Khung lọc Bayes đệ quy, mà bộ lọc Kalman là trường hợp tuyến tính Gauss, là cách tiếp cận chuẩn cho bài toán này~\cite{thrun2005probabilistic,barshalom2001estimation}. Hình~\ref{fig:fusion} tóm tắt sơ đồ chung.
+\input{figs_tex/fusion}
+
+
+Hiệu quả của kết hợp phụ thuộc vào việc đặt đúng mức tin cậy cho từng nguồn, thể hiện qua các ma trận hiệp phương sai nhiễu quá trình $\vect{Q}$ và nhiễu đo $\vect{R}$. Khi nhiễu thực không Gauss hoặc thay đổi theo thời gian, các ma trận cố định này không còn mô tả đúng dữ liệu. Các hướng xử lý gồm bộ lọc bền vững theo tiêu chuẩn correntropy cực đại~\cite{chen2017mcckf}, bộ lọc thích nghi ước lượng lại $\vect{Q}$, $\vect{R}$ khi chạy, và gần đây là các bộ lọc có hỗ trợ học máy~\cite{duc2026atc}. Một đánh giá so sánh các bộ lọc ước lượng trạng thái cho định vị robot trong nhà bằng UWB được trình bày trong~\cite{dang2026revjec}.
+
+\section{Kết luận chương}
+Chương này đã tổng quan bài toán định vị AMR trong nhà, các công nghệ định vị, nguyên lý đo khoảng cách UWB và các nguồn sai số của nó. Ba điểm chính được rút ra: UWB là công nghệ phù hợp cho AMR nhưng phép đo có nhiễu và giá trị ngoại lai, sự kết hợp với odometry là cần thiết để có quỹ đạo mượt và liên tục và hiệu quả của kết hợp phụ thuộc vào mô hình nhiễu, vốn khó xác định trước. Đây là động lực để khóa luận phát triển thuật toán FusionNet dựa trên KalmanNet, được trình bày chi tiết ở các chương tiếp theo.

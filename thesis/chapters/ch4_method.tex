@@ -1,0 +1,25 @@
+\newcommand{\amrsystemoverview}{%
+Phần này mô tả hệ thống thực nghiệm dùng trong khóa luận, gồm phần cứng, bố trí anchor, luồng dữ liệu cảm biến và phần mềm trên robot.
+
+\section{Hệ thống thực nghiệm}\label{sec:system}
+Thiết bị dùng trong khóa luận (Hình~\ref{fig:amrphoto}) là robot vi sai mang một tag UWB DWM1001 (kiến trúc ở Hình~\ref{fig:sysarch}, hai bộ xử lý ở Hình~\ref{fig:hw}), vi điều khiển STM32 điều khiển hai động cơ và đọc encoder, IMU, cùng một máy tính nhúng Raspberry Pi 4 (8~GB RAM, Debian 11, Python 3.9, NumPy 2.0). Bốn anchor DWM1001 được gắn cố định trên giá quanh vùng làm việc (Hình~\ref{fig:anchorphoto}), cao hơn tag $h = 1{,}2$~m. Luồng dữ liệu gồm:
+\begin{itemize}
+\item \textbf{UWB:} tag gửi lên Raspberry Pi qua USB (921\,600 baud) mỗi khoảng cách vừa đo dưới dạng một bản tin gồm mã anchor và khoảng cách nghiêng tính bằng mm. Bốn anchor được đo lần lượt. Một khung đo gồm bốn khoảng cách đến trong cửa sổ 80~ms, cho tần số khung khoảng 20~Hz.
+\item \textbf{Odometry:} vi điều khiển gửi bản tin chứa vận tốc dài từ encoder (mm/s) và góc hướng từ IMU (độ) qua cổng nối tiếp USB (1\,500\,000 baud), đồng thời nhận lệnh vận tốc dài và vận tốc góc từ Raspberry Pi.
+\item \textbf{Phần mềm:} một chương trình duy nhất trên Raspberry Pi giữ cả hai cổng nối tiếp, xử lý từng khung đo, ghi nhật ký toàn bộ dữ liệu thô và cung cấp giao diện web để quan sát bản đồ, sai số và điều khiển robot bằng thao tác giữ phím, với cơ chế tự dừng nếu không nhận lệnh trong 0,35~s.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.42\textwidth]{photos/amr_robot.jpg}
+\caption{AMR dùng trong thực nghiệm, mang tag UWB, Raspberry Pi 4 và bộ điều khiển động cơ.}
+\label{fig:amrphoto}
+\end{figure}
+
+\input{figs_tex/sysarch}
+
+\input{figs_tex/hw}
+
+\paragraph{Tóm tắt hệ thống.}
+Hệ thống AMR dùng trong khóa luận gồm robot vi sai mang tag UWB DWM1001, vi điều khiển STM32 điều khiển động cơ và đọc encoder, IMU, máy tính nhúng Raspberry Pi 4 làm bộ xử lý trung tâm, cùng bốn anchor cố định. Khoảng cách UWB và odometry được đưa về Raspberry Pi qua cổng nối tiếp với tần số khung khoảng 20~Hz và được ghi lại đầy đủ để đánh giá các thuật toán trên cùng dữ liệu cảm biến.
+}

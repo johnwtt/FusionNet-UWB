@@ -1,0 +1,15 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, yscale=0.9]
+\draw[thick] (0,0) node[above] {Tag} -- (0,-5);
+\draw[thick] (6,0) node[above] {Anchor} -- (6,-5);
+\draw[->, thick, blue] (0,-0.6) -- node[above, sloped] {Poll} (6,-1.4);
+\draw[->, thick, red!70!black] (6,-3.0) -- node[above, sloped] {Response} (0,-3.8);
+\draw[<->] (-0.5,-0.6) -- node[left] {$T_{\mathrm{round}}$} (-0.5,-3.8);
+\draw[<->] (6.5,-1.4) -- node[right] {$T_{\mathrm{reply}}$} (6.5,-3.0);
+\foreach \y in {-0.6,-3.8} \draw[dashed] (-0.6,\y) -- (0,\y);
+\foreach \y in {-1.4,-3.0} \draw[dashed] (6,\y) -- (6.6,\y);
+\end{tikzpicture}
+\caption{Trao đổi bản tin trong phương pháp SS-TWR; $\hat{T}_{\mathrm{tof}} = \frac{1}{2}(T_{\mathrm{round}} - T_{\mathrm{reply}})$.}
+\label{fig:sstwr}
+\end{figure}

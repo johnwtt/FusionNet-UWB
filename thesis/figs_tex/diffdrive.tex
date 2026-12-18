@@ -1,0 +1,18 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, thick, font=\small]
+\draw[->] (0,0) -- (7,0) node[below] {$X$}; \draw[->] (0,0) -- (0,5) node[left] {$Y$};
+\begin{scope}[shift={(3.5,2.3)}, rotate=35]
+  \draw[fill=green!10, rounded corners=4pt] (-1.1,-0.9) rectangle (1.1,0.9);
+  \draw[fill=gray!60] (-0.45,-1.15) rectangle (0.45,-0.9); \draw[fill=gray!60] (-0.45,0.9) rectangle (0.45,1.15);
+  \node[font=\footnotesize] at (0,-1.45) {$\omega_R$}; \node[font=\footnotesize] at (0,1.45) {$\omega_L$};
+  \draw[<->, thin] (1.3,-1.02) -- node[right, font=\footnotesize] {$b$} (1.3,1.02);
+  \draw[->, blue] (0,0) -- (2.2,0) node[right] {$v$};
+  \fill (0,0) circle (1.6pt);
+\end{scope}
+\draw[dashed] (3.5,2.3) -- (5.6,2.3); \draw[->] (4.7,2.3) arc (0:35:1.2) node[pos=0.55, right] {$\theta$};
+\draw[->, red!70!black] (2.6,1.2) arc (210:290:0.8) node[below right] {$\omega$};
+\end{tikzpicture}
+\caption{Động học của robot vi sai trong hệ tọa độ toàn cục.}
+\label{fig:diffdrive}
+\end{figure}

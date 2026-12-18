@@ -1,0 +1,230 @@
+{
+ "pdfpcFormat": 2,
+ "disableMarkdown": false,
+ "pages": [
+  {
+   "idx": 0,
+   "label": "1",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Kính thưa hội đồng, em là Nguyễn Minh Đức. Em xin trình bày khóa luận \"Thiết kế bộ lọc Kalman sử dụng thuật toán học máy tối ưu cho hệ thống định vị sử dụng công nghệ UWB\", dưới sự hướng dẫn của PGS.TS. Đinh Thị Thái Mai."
+  },
+  {
+   "idx": 1,
+   "label": "2",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Bài trình bày gồm sáu phần: giới thiệu đề tài và mục tiêu; tổng quan về phép đo và thuật toán định vị; hệ thống định vị trên AMR; thuật toán đề xuất; kết quả thực nghiệm; và kết luận."
+  },
+  {
+   "idx": 2,
+   "label": "3",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "UWB là công nghệ vô tuyến băng thông siêu rộng: theo FCC, băng thông từ 500 MHz trở lên.\n\nHình trái: UWB đã được dùng trong điện thoại, nhà thông minh, nhà máy, bán lẻ, xe tự động và định vị tài sản.\n\nHình phải: so với sóng hẹp thông thường (khoảng 1 MHz) và Wi-Fi, Bluetooth (khoảng 20 MHz), UWB trải năng lượng trên dải rất rộng với mật độ phổ thấp, nên ít gây nhiễu cho hệ thống khác.\n\nBăng thông rộng cho xung rất ngắn, đo được thời gian bay chính xác, nên sai số khoảng cách chỉ cỡ 10 đến 20 cm."
+  },
+  {
+   "idx": 3,
+   "label": "4",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Wi-Fi, BLE dùng cường độ tín hiệu, biến động mạnh theo môi trường, sai số mức mét.\n\nCamera, LiDAR chính xác nhưng tính toán lớn, nhạy với thay đổi môi trường.\n\nUWB đo thời gian bay của xung rất hẹp, chính xác cỡ cm đến dm với chi phí vừa phải."
+  },
+  {
+   "idx": 4,
+   "label": "5",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Trong nhà không có GNSS. Robot cần vị trí chính xác so với bề rộng lối đi,\n\nliên tục, độ trễ thấp và chạy được trên máy tính nhúng.\n\nEncoder và IMU mượt nhưng trôi; UWB không trôi nhưng nhiễu và có ngoại lai.\n\nHai nguồn bổ sung cho nhau, kết hợp chúng là trọng tâm của khóa luận."
+  },
+  {
+   "idx": 5,
+   "label": "6",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "LSE giải hình học riêng từng thời điểm, nên dao động theo nhiễu đo và không dùng chuyển động của robot.\n\nKF và UKF kết hợp UWB với odometry, nhưng phụ thuộc ma trận nhiễu chỉnh tay cho một môi trường.\n\nHình bên phải: phân bố phần dư khoảng cách có đuôi dài hơn phân bố Gauss, tức là có ngoại lai."
+  },
+  {
+   "idx": 6,
+   "label": "7",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Mục tiêu là xây dựng FusionNet, kết hợp khoảng cách UWB, vận tốc encoder và góc hướng IMU.\n\nYêu cầu: chạy nhân quả, thời gian thực trên máy tính nhúng của robot; sai số thấp hơn LSE, KF, UKF trên cùng dữ liệu; và không tăng đáng kể độ trễ.\n\nPhạm vi: định vị 2D cho AMR dẫn động vi sai, một tag DWM1001 và bốn anchor, STM32 và Raspberry Pi 4, điều kiện LOS trong vùng 4 x 8,8 m, ba lần chạy trên quỹ đạo 2,4 x 7,6 m."
+  },
+  {
+   "idx": 7,
+   "label": "8",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Khoảng cách tính từ thời gian bay của tín hiệu, d = c nhân ToF; sai 1 ns là khoảng 30 cm.\n\nSS-TWR: tag phát Poll, anchor chờ một khoảng xử lý rồi phát Response; mỗi khoảng thời gian chỉ đo bằng đồng hồ của một thiết bị nên không cần đồng bộ.\n\nDS-TWR thêm bản tin Final; công thức bất đối xứng triệt tiêu sai lệch tần số đồng hồ giữa hai thiết bị."
+  },
+  {
+   "idx": 8,
+   "label": "9",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Biết tọa độ 4 anchor và 4 khoảng cách, vị trí tag là giao điểm của 4 đường tròn.\n\nAnchor đặt cao hơn tag 1,2 m nên phải chiếu khoảng cách nghiêng xuống mặt phẳng trước khi giải."
+  },
+  {
+   "idx": 9,
+   "label": "10",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Thực tế có nhiễu nên các đường tròn không cắt nhau tại một điểm mà tạo thành một vùng sai số.\n\nLấy hiệu các phương trình để khử thành phần bậc hai, được hệ tuyến tính 3 phương trình 2 ẩn, giải bằng bình phương tối thiểu.\n\nNghiệm LSE dao động theo nhiễu từng khung: đây là điểm xuất phát cho bộ lọc."
+  },
+  {
+   "idx": 10,
+   "label": "11",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Tag UWB trên robot đo khoảng cách tới bốn anchor cố định và gửi qua USB lên Raspberry Pi.\n\nSTM32 điều khiển động cơ, gửi lên vận tốc encoder và góc IMU, nhận lệnh vận tốc từ Pi.\n\nMột khung đo gồm bốn khoảng cách trong cửa sổ 80 ms, chu kỳ khung khoảng 52 ms.\n\nMột chương trình trên Pi giữ cả hai cổng nối tiếp, chạy thuật toán định vị và ghi lại dữ liệu thô để có thể chạy lại."
+  },
+  {
+   "idx": 11,
+   "label": "12",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Bộ lọc Kalman cần biết đúng mô hình và thống kê nhiễu Q, R. Khi Q, R sai so với dữ liệu thì hệ số khuếch đại sai và ước lượng mất tối ưu.\n\nKalmanNet giữ nguyên bước dự đoán và cấu trúc cập nhật của bộ lọc Kalman, nhưng thay việc tính hệ số khuếch đại K từ Q, R và P bằng một mạng GRU.\n\nTrạng thái ẩn của GRU đóng vai trò bộ nhớ, thay cho các ma trận hiệp phương sai mà bộ lọc Kalman theo dõi tường minh.\n\nVì chỉ học phần khó mô hình hóa nhất là hệ số khuếch đại, KalmanNet cần ít dữ liệu hơn mạng học sâu thuần túy và vẫn giữ được tính diễn giải.\n\nGiải thích công thức. Dòng 1, dự đoán: x̂(k|k−1) = f(x̂(k−1|k−1)), đưa ước lượng bước trước qua mô hình chuyển động f để được trạng thái dự đoán.\n\nDòng 2, phần dư dự đoán: Δy(k) = z(k) − h(x̂(k|k−1)); h là hàm quan sát, cho biết nếu trạng thái đúng bằng dự đoán thì phép đo phải bằng bao nhiêu; Δy là phần phép đo mà dự đoán chưa giải thích được.\n\nDòng 3, cập nhật: x̂(k|k) = x̂(k|k−1) + K(k)·Δy(k); K quyết định lấy bao nhiêu phần của Δy để sửa dự đoán: K gần 0 thì tin dự đoán, K lớn thì tin phép đo.\n\nTrong bộ lọc Kalman, K = P·Hᵀ·(H·P·Hᵀ + R)⁻¹, với P truyền theo P(k|k−1) = F·P·Fᵀ + Q, nên K phụ thuộc trực tiếp vào Q và R.\n\nKalmanNet thay công thức này bằng K(k) = G\\_φ(u(k), h(k−1)): G là mạng GRU với tham số φ, u(k) là vector đặc trưng đầu vào, h(k−1) là trạng thái ẩn của GRU, mang thông tin tích lũy từ các bước trước thay cho P."
+  },
+  {
+   "idx": 12,
+   "label": "13",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Mạng cần đầu vào phản ánh thống kê nhiễu, nên KalmanNet dùng bốn đặc trưng dạng hiệu.\n\nF1 và F3 mang thông tin về quá trình tiến hóa của trạng thái, F2 và F4 mang thông tin về độ bất định của ước lượng. Phép lấy hiệu loại bỏ phần dự đoán được, chỉ để lại thông tin về nhiễu.\n\nMạng gồm lớp kết nối đầy đủ ở đầu vào, lớp GRU và lớp kết nối đầy đủ ở đầu ra sinh toàn bộ ma trận K.\n\nMạng được huấn luyện có giám sát, đầu cuối qua cả chuỗi lọc với sai số bình phương trung bình, gradient lan truyền ngược theo thời gian, tối ưu bằng Adam. Sau huấn luyện, mạng chạy nhân quả.\n\nGiải thích công thức. F1 = z(k) − z(k−1): độ thay đổi của phép đo giữa hai bước, gồm chuyển động thật cộng nhiễu đo.\n\nF2 = z(k) − h(x̂(k|k−1)): phần dư dự đoán, sai lệch giữa phép đo và phép đo dự đoán; lớn khi dự đoán sai hoặc phép đo nhiễu.\n\nF3 = x̂(k|k) − x̂(k−1|k−1): độ thay đổi của ước lượng giữa hai bước, phản ánh trạng thái thực sự tiến hóa ra sao.\n\nF4 = x̂(k|k) − x̂(k|k−1): lượng mà bước cập nhật đã sửa dự đoán, chính bằng K·Δy, phản ánh độ bất định của ước lượng. F3 và F4 tại bước k dùng giá trị của bước k−1 vì x̂(k|k) chưa có.\n\nMạng: u(k) qua lớp kết nối đầy đủ có ReLU, rồi GRU cập nhật trạng thái ẩn h(k) từ h(k−1), rồi lớp kết nối đầy đủ ở đầu ra cho m·n số, sắp lại thành ma trận K(k) kích thước m×n, với m là số chiều trạng thái, n là số chiều phép đo.\n\nGRU có hai cổng: cổng đặt lại r = σ(W\\_r·u + U\\_r·h(k−1)) quyết định bỏ bao nhiêu thông tin cũ khi tạo thông tin mới; cổng cập nhật z = σ(W\\_z·u + U\\_z·h(k−1)) quyết định giữ bao nhiêu trạng thái cũ: h(k) = (1 − z)⊙h̃ + z⊙h(k−1).\n\nHuấn luyện: hàm mất mát ℓ(φ) = (1/T)·Σ ‖x̂(k|k) − x\\*(k)‖² + λ‖φ‖², trung bình bình phương sai số so với trạng thái chuẩn x\\* trên cả quỹ đạo dài T bước, cộng điều chuẩn. Vì x̂(k|k) phụ thuộc K(k) qua phép cập nhật khả vi, gradient lan truyền ngược qua toàn bộ chuỗi lọc tới φ (BPTT)."
+  },
+  {
+   "idx": 13,
+   "label": "14",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "FusionNet giữ khung của KalmanNet: bước dự đoán theo mô hình chuyển động và bước cập nhật với hệ số khuếch đại có mạng GRU tham gia.\n\nCó ba điểm khác: thứ nhất, hệ số khuếch đại K vẫn tính theo công thức Kalman, GRU chỉ nhân thêm một hệ số gamma, nên mạng nhỏ và ổn định hơn.\n\nThứ hai, trạng thái có thêm hệ số vận tốc s, để bộ lọc tự hiệu chỉnh odometry khi chạy.\n\nThứ ba, đây là bài toán kết hợp cảm biến: odometry dùng để dự đoán, UWB dùng để hiệu chỉnh."
+  },
+  {
+   "idx": 14,
+   "label": "15",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Đầu vào là bốn khoảng cách UWB, vận tốc encoder và độ thay đổi góc IMU.\n\nTừ khoảng cách, LSE cho một nghiệm vị trí; nghiệm này cùng dự đoán tạo ra 12 đặc trưng cho mạng GRU, mạng trả về hệ số gamma.\n\nBước dự đoán dùng odometry; bước cập nhật dùng trực tiếp khoảng cách thô, có gamma nhân vào hệ số khuếch đại.\n\nTrạng thái được đưa trở lại cho bước kế tiếp."
+  },
+  {
+   "idx": 15,
+   "label": "16",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Trạng thái gồm vị trí x, y, góc hướng theta và hệ số vận tốc s.\n\nVị trí được dự đoán bằng vận tốc encoder nhân với s, nhân thời gian giữa hai khung, theo hướng hiện tại.\n\nRobot chỉ chạy tiến nên vận tốc âm được đặt bằng 0; khoảng thời gian được giới hạn từ 1 ms đến 0,2 s.\n\nGóc chỉ dùng độ thay đổi của IMU giữa hai khung, nên trôi chậm của IMU không làm lệch góc tuyệt đối."
+  },
+  {
+   "idx": 16,
+   "label": "17",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Mạng GRU nhận 12 đặc trưng: hiệu hai nghiệm LSE liên tiếp, phần dư dự đoán, tức sai lệch giữa LSE và dự đoán, hai đặc trưng về chuyển động dự đoán, và bốn đặc trưng chất lượng: cờ LSE hợp lệ, RMS phần dư, điểm correntropy và số điều kiện hình học.\n\nCác đặc trưng được chia cho 300 hoặc 500 mm để có cỡ cộng trừ 1, giúp cổng GRU không bão hòa.\n\nĐầu ra là gamma trong khoảng 0,35 đến 1,55. Mạng có 79 nghìn tham số, đủ nhỏ để chạy trên Raspberry Pi."
+  },
+  {
+   "idx": 17,
+   "label": "18",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Từ vị trí dự đoán, tính khoảng cách dự đoán tới từng anchor, có kể độ cao h = 1,2 m, rồi lấy phần dư so với khoảng cách đo.\n\nHệ số khuếch đại K tính theo công thức Kalman rồi nhân với gamma.\n\nGamma nhỏ hơn 1 nghĩa là tin dự đoán từ odometry hơn; lớn hơn 1 là tin phép đo UWB hơn.\n\nAnchor có phần dư từ 1200 mm trở lên bị loại như ngoại lai; nhiễu đo sigma 250 mm; nếu nghiệm LSE không hợp lệ thì bỏ qua cập nhật."
+  },
+  {
+   "idx": 18,
+   "label": "19",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Bốn anchor đặt ở bốn góc vùng 4 x 8,8 m, điều kiện LOS. Robot chạy quỹ đạo hình chữ nhật 2,4 x 7,6 m, xuất phát tại A.\n\nCó ba lần chạy. Cả bốn thuật toán xử lý cùng chuỗi dữ liệu, theo đúng thứ tự thời gian, và được chấm tại cùng các thời điểm.\n\nLSE, KF, UKF giữ nguyên mã nguồn và tham số của chương trình có sẵn trên robot.\n\nChỉ số gồm RMSE, P50, P95, Max, Std của sai số so với quỹ đạo, độ trễ và thời gian xử lý mỗi bước."
+  },
+  {
+   "idx": 19,
+   "label": "20",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Lần chạy thứ ba, KF và UKF dùng nguyên tham số có sẵn trên robot.\n\nQuỹ đạo vẫn dao động quanh quỹ đạo tham chiếu và lệch ở các góc, RMSE chỉ thấp hơn LSE một chút.\n\nRMSE: LSE 11,4 cm, KF 10,7 cm, UKF 10,8 cm."
+  },
+  {
+   "idx": 20,
+   "label": "21",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Hình so sánh quỹ đạo ước lượng của FusionNet, màu xanh, với nghiệm LSE thô, các chấm cam, và quỹ đạo tham chiếu, trong ba lần chạy từ trái sang phải.\n\nNghiệm LSE phân tán quanh quỹ đạo với biên độ một đến hai decimet, rõ nhất ở hai cạnh dài, và có các điểm vọt xa khỏi quỹ đạo.\n\nTrong cả ba lần chạy, FusionNet có RMSE thấp nhất, từ 0,048 đến 0,073 m, trong khi RMSE của ba phương pháp cơ sở từ 0,100 đến 0,116 m.\n\nKF và UKF bám theo phép đo UWB nên giữ phần lớn dao động của LSE; sai số được so sánh định lượng ở slide sau."
+  },
+  {
+   "idx": 21,
+   "label": "22",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Gộp ba lần chạy, FusionNet đạt RMSE 0,058 m, giảm 46,3% so với LSE, 46,1% so với KF và 44,7% so với UKF.\n\nTrung vị 0,040 m, khoảng một nửa các phương pháp cơ sở; P95 0,109 m; sai số lớn nhất chỉ 0,182 m, trong khi các phương pháp cơ sở tới khoảng 1 m.\n\nFusionNet có RMSE thấp nhất trong từng lần chạy, 91% thời gian sai số dưới 10 cm, và toàn bộ thời gian dưới 20 cm."
+  },
+  {
+   "idx": 22,
+   "label": "23",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Hình trên là sai số theo thời gian ở lần chạy thứ nhất: LSE nhiều lần vượt 0,2 m, còn FusionNet phần lớn thời gian chỉ vài cm và không vượt 0,18 m.\n\nHình dưới là hệ số gamma: phần lớn thời gian nhỏ hơn 1, tức bộ lọc tin odometry hơn, và tăng lên theo từng đợt ngắn khi cần kéo về theo UWB.\n\nTrên ba lần chạy, gamma trung bình 0,95, P5 là 0,89, P95 là 1,30."
+  },
+  {
+   "idx": 23,
+   "label": "24",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "FusionNet trễ hai khung, khoảng 0,1 s, ở cả ba lần chạy. Với tốc độ khoảng 0,1 m/s, đó là khoảng 1 cm dọc quỹ đạo và không ảnh hưởng sai số vuông góc.\n\nĐây là cái giá của việc làm mượt bằng mô hình chuyển động, nhỏ so với mức giảm sai số.\n\nThời gian xử lý trên Raspberry Pi 4 là 2,8 ms mỗi khung, chưa tới 6% chu kỳ khung 52 ms, nên đáp ứng thời gian thực."
+  },
+  {
+   "idx": 24,
+   "label": "25",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Tóm lại, khóa luận đã xây dựng FusionNet: KalmanNet với hệ số khuếch đại Kalman nhân gamma từ GRU, trạng thái có hệ số vận tốc, khởi tạo theo LSE.\n\nThuật toán chạy nhân quả, thời gian thực trên Raspberry Pi 4, 2,8 ms mỗi bước.\n\nTrên ba lần chạy thực: RMSE 0,058 m, giảm khoảng 45% so với LSE, KF, UKF; P95 0,109 m; trễ hai khung."
+  },
+  {
+   "idx": 25,
+   "label": "26",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Hạn chế: mới có ba lần chạy, cùng phòng, cùng quỹ đạo và chỉ trong điều kiện LOS; chưa có hệ đo vị trí chuẩn độc lập.\n\nHướng phát triển: thêm kịch bản che khuất, can nhiễu, bố trí anchor và quỹ đạo khác; dùng trọng số correntropy cho từng khoảng cách; và bổ sung hệ đo chuẩn bằng camera hoặc LiDAR."
+  },
+  {
+   "idx": 26,
+   "label": "27",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Trong quá trình học tập và làm khóa luận, em đã tham gia các công trình sau: bài báo trên tạp chí REV-JEC về khả năng áp dụng các bộ lọc ước lượng trạng thái cho định vị robot trong nhà; bài báo trên TELKOMNIKA về hệ thống định vị UWB dùng vi điều khiển giá rẻ; bài báo tại hội nghị ATC 2026 về bộ lọc Kalman có mạng nơ-ron hỗ trợ, là nội dung chính của khóa luận; cùng hai đề tài nghiên cứu khoa học sinh viên đạt giải Ba cấp Trường và giải Khuyến khích cấp Khoa."
+  },
+  {
+   "idx": 27,
+   "label": "28",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "Em xin chân thành cảm ơn hội đồng đã lắng nghe. Em rất mong nhận được câu hỏi và góp ý của thầy cô."
+  }
+ ]
+}

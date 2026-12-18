@@ -1,0 +1,841 @@
+% Slide bảo vệ khóa luận (khoảng 22 phút, 28 slide).
+% Biên dịch: tectonic -X compile slides.tex  rồi python3 make_pdfpc.py; trình chiếu: pdfpc slides.pdf (lời nói lấy từ \note)
+% Kiểu trình bày theo mẫu DATN_DEMO.pptx: nền trắng, tên phần ở góc trái kèm đường kẻ đậm và ba logo
+% (FET, ĐHCN, S&E) ở góc phải, tiêu đề slide in đậm căn giữa dưới đường kẻ, nội dung chữ Times, chú thích in nghiêng.
+% Hình lấy trực tiếp từ ../thesis/figures, logo trong logos/ (lấy từ DATN_DEMO.pptx), số liệu lấy từ Chương 5 của khóa luận.
+% Thời lượng gợi ý cho từng slide ghi ở dòng chú thích "% [mm:ss]" trước mỗi frame.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+% chữ nội dung: Times (TeX Gyre Termes); tiêu đề: Arial (TeX Gyre Heros), như trong mẫu
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\usefonttheme{serif}
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,colortbl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\graphicspath{{../thesis/figures/}{logos/}}
+
+% ---- Giao diện ----
+\definecolor{ink}{HTML}{111111}
+\definecolor{soft}{HTML}{555555}
+\definecolor{uet}{HTML}{1F4E9A}      % xanh của logo ĐHCN, chỉ dùng cho tô nền nhẹ trong sơ đồ
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink,bg=white}
+\setbeamercolor{block title}{fg=ink,bg=white}
+\setbeamercolor{block body}{fg=ink,bg=white}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}{\textbullet}
+\setbeamertemplate{enumerate items}{\insertenumlabel.}
+\setbeamersize{text margin left=1.1cm,text margin right=1.1cm}
+% khối: tiêu đề đậm, đường kẻ mảnh bên dưới, không tô màu
+\setbeamertemplate{block begin}{\par{\bfseries\insertblocktitle}\par\vspace{-3pt}{\color{ink}\rule{\linewidth}{0.6pt}}\par\vspace{2pt}}
+\setbeamertemplate{block end}{\par\vspace{4pt}}
+% số trang nhỏ ở góc phải dưới
+\setbeamertemplate{footline}{\hfill{\color{soft}\scriptsize\insertframenumber}\hspace{0.6cm}\vspace{0.25cm}}
+
+% đầu trang theo mẫu: chữ #1 ở trái, ba logo ở phải, đường kẻ đậm bên dưới (vị trí đo từ DATN_DEMO.pptx)
+\newcommand{\dlogos}{%
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=north west,inner sep=0] at ([xshift=12.62cm,yshift=-0.57cm]current page.north west) {\includegraphics[width=1.24cm]{fet.png}};
+\node[anchor=north west,inner sep=0] at ([xshift=13.96cm,yshift=-0.48cm]current page.north west) {\includegraphics[width=0.96cm]{uet.png}};
+\end{tikzpicture}}
+\newcommand{\dheader}[1]{\dlogos%
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=base west,inner sep=0,font=\sffamily\fontsize{15.5}{18}\selectfont] at ([xshift=1.2cm,yshift=-1.28cm]current page.north west) {#1};
+\draw[line width=1.6pt] ([xshift=1.1cm,yshift=-1.61cm]current page.north west) -- ([xshift=14.9cm,yshift=-1.61cm]current page.north west);
+\end{tikzpicture}}
+% tiêu đề frame = tên phần ở đầu trang + tiêu đề slide đậm căn giữa dưới đường kẻ
+\setbeamertemplate{frametitle}{\dheader{\insertsectionhead}\vspace*{1.05cm}\par\centering{\sffamily\bfseries\normalsize\insertframetitle}\par\vspace{-2pt}}
+% chú thích hình: chữ nghiêng nhỏ, như mẫu
+\newcommand{\figcap}[1]{{\footnotesize\itshape #1}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+\newcommand{\hl}[1]{\textbf{#1}}
+\newcommand{\bignum}[2]{\begin{minipage}[t]{0.235\textwidth}\centering{\fontsize{22}{26}\selectfont\bfseries #1}\\[3pt]{\small\itshape #2}\end{minipage}}
+
+\begin{document}
+
+% [0:30] ---------------------------------------------------------------
+\begin{frame}[plain,t]
+\vspace*{1.45cm}
+\centering
+{\fontsize{17}{20}\selectfont\bfseries KHÓA LUẬN TỐT NGHIỆP\par}
+\vspace{0.35cm}
+{\fontsize{15}{18}\selectfont\bfseries THIẾT KẾ BỘ LỌC KALMAN SỬ DỤNG THUẬT TOÁN HỌC MÁY TỐI ƯU CHO HỆ THỐNG ĐỊNH VỊ SỬ DỤNG CÔNG NGHỆ UWB\par}
+\vspace{0.3cm}
+{\rule{0.75\textwidth}{1.6pt}}
+\vspace{0.25cm}
+
+{\bfseries
+\begin{tabular}{@{}l@{\hspace{1.2cm}}l@{}}
+Sinh viên thực hiện: & Nguyễn Minh Đức\\[6pt]
+Cán bộ hướng dẫn: & PGS.TS. Đinh Thị Thái Mai\\
+\end{tabular}\par}
+\vspace{0.35cm}
+{\bfseries Hà Nội, 2026}\dlogos
+\note{Kính thưa hội đồng, em là Nguyễn Minh Đức. Em xin trình bày khóa luận "Thiết kế bộ lọc Kalman sử dụng thuật toán học máy tối ưu cho hệ thống định vị sử dụng công nghệ UWB", dưới sự hướng dẫn của PGS.TS. Đinh Thị Thái Mai.}
+\end{frame}
+
+% [0:15] ---------------------------------------------------------------
+\begin{frame}
+\dheader{Nội dung trình bày}
+\vspace*{1.3cm}
+\begin{enumerate}\setlength\itemsep{7pt}\large
+\item Giới thiệu đề tài và mục tiêu
+\item Tổng quan về phép đo và thuật toán định vị
+\item Hệ thống định vị trên AMR
+\item Thuật toán đề xuất
+\item Kết quả thực nghiệm
+\item Kết luận
+\end{enumerate}
+\note{Bài trình bày gồm sáu phần: giới thiệu đề tài và mục tiêu; tổng quan về phép đo và thuật toán định vị; hệ thống định vị trên AMR; thuật toán đề xuất; kết quả thực nghiệm; và kết luận.}
+\end{frame}
+
+% =======================================================================
+\section{Giới thiệu đề tài và mục tiêu}
+
+% [1:00] ---------------------------------------------------------------
+% Chương 1 theo kiểu mẫu: tiêu đề con đậm, hình cạnh nhau có chú thích nghiêng, ít chữ; lời nói ở \note.
+\begin{frame}{Giới thiệu về công nghệ Ultra-Wide Band}
+\vspace{2pt}
+\begin{columns}[c]
+\column{0.46\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.82,transform shape,
+  app/.style={font=\scriptsize,align=center,text=soft,text width=1.7cm},
+  lk/.style={draw=gray!60,dashed,thin}]
+\draw[uet,line width=2.2pt] (0,0) circle (1.0);
+\draw[orange!85!black,line width=1.4pt] (0,0) circle (1.18);
+\node[align=center] at (0,0) {\textbf{\large\color{uet}UWB}\\[-1pt]{\tiny\color{soft}Ứng dụng định vị}\\[-3pt]{\tiny\color{soft}vượt trội}};
+\foreach \ang/\txt in {150/{Điện thoại\\thông minh},30/{Nhà\\thông minh},180/{Nhà máy\\thông minh},0/{Hệ thống\\bán lẻ},215/{Xe tự động},325/{Định vị\\tài sản}}{
+  \draw[lk] (\ang:1.25) -- (\ang:2.05);
+  \fill[orange!85!black] (\ang:1.18) circle (1.6pt);
+  \node[app] at (\ang:2.75) {\txt};
+}
+\end{tikzpicture}
+\column{0.50\textwidth}
+\centering
+\begin{tikzpicture}[xscale=0.95,yscale=0.9]
+\fill[uet!80] (0.2,0) .. controls (0.8,0.55) and (2,0.6) .. (3,0.6) .. controls (4.2,0.6) and (5.1,0.5) .. (5.6,0) -- cycle;
+\fill[pink!80!red] (1.25,0) .. controls (1.45,1.9) and (1.95,1.9) .. (2.15,0) -- cycle;
+\fill[gray!70!black] (0.45,0) .. controls (0.52,3.0) and (0.68,3.0) .. (0.75,0) -- cycle;
+\draw[->,thick] (0,0) -- (5.9,0) node[below left,font=\scriptsize\bfseries]{Tần số};
+\draw[->,thick] (0,0) -- (0,3.3);
+\node[rotate=90,font=\scriptsize\bfseries] at (-0.25,1.6) {Mật độ phổ công suất};
+\node[font=\tiny,align=left,anchor=west] at (0.8,2.85) {Sóng hẹp thông thường\\băng thông $\sim$1~MHz};
+\node[font=\tiny,align=left,anchor=west] at (2.15,1.65) {Wi-Fi, Bluetooth\\băng thông $\sim$20~MHz};
+\node[font=\tiny,align=left,anchor=west] at (2.7,0.95) {\textbf{UWB}: băng thông\\500~MHz -- vài GHz};
+\end{tikzpicture}
+\end{columns}
+\vspace{6pt}
+\begin{center}\small
+Băng thông rất rộng $\Rightarrow$ xung rất ngắn $\Rightarrow$ đo thời gian bay chính xác, sai số \hl{cỡ 10--20 cm}.
+\end{center}
+\note{UWB là công nghệ vô tuyến băng thông siêu rộng: theo FCC, băng thông từ 500 MHz trở lên.
+Hình trái: UWB đã được dùng trong điện thoại, nhà thông minh, nhà máy, bán lẻ, xe tự động và định vị tài sản.
+Hình phải: so với sóng hẹp thông thường (khoảng 1 MHz) và Wi-Fi, Bluetooth (khoảng 20 MHz), UWB trải năng lượng trên dải rất rộng với mật độ phổ thấp, nên ít gây nhiễu cho hệ thống khác.
+Băng thông rộng cho xung rất ngắn, đo được thời gian bay chính xác, nên sai số khoảng cách chỉ cỡ 10 đến 20 cm.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{So sánh UWB với các công nghệ định vị trong nhà}
+\vspace{6pt}
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Công nghệ} & \textbf{Nguyên lý chính} & \textbf{Độ chính xác} & \textbf{Chi phí} & \textbf{Ghi chú}\\
+\midrule
+Wi-Fi & RSSI, fingerprint & 1--5 m & Thấp & Dùng hạ tầng sẵn có\\
+BLE & RSSI & 1--5 m & Thấp & Công suất rất thấp\\
+RFID & Phát hiện hiện diện & Mức vùng & Thấp & Phù hợp nhận dạng\\
+Camera, LiDAR & Đặc trưng hình học & cm--dm & Cao & Tính toán lớn\\
+\rowcolor{uet!10}\textbf{UWB} & \textbf{ToA, TWR, TDoA} & \textbf{cm--dm} & \textbf{Trung bình} & \textbf{Bền với đa đường}\\
+\bottomrule
+\end{tabular}\\[2pt]
+\figcap{So sánh định tính (theo Zafari và cộng sự, 2019)}\\[10pt]
+UWB: độ chính xác cao, chi phí và công suất vừa phải $\Rightarrow$ \hl{phù hợp cho AMR trong nhà xưởng}.
+\note{Wi-Fi, BLE dùng cường độ tín hiệu, biến động mạnh theo môi trường, sai số mức mét.
+Camera, LiDAR chính xác nhưng tính toán lớn, nhạy với thay đổi môi trường.
+UWB đo thời gian bay của xung rất hẹp, chính xác cỡ cm đến dm với chi phí vừa phải.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Bài toán định vị AMR trong nhà}
+\vspace{2pt}
+\begin{columns}[c]
+\column{0.44\textwidth}
+\centering
+\includegraphics[height=4.0cm]{photos/amr_warehouse.jpg}\\[2pt]
+\figcap{AMR trong kho hàng (ảnh: Geni, CC BY-SA 4.0)}
+\column{0.52\textwidth}
+\textbf{Yêu cầu với hệ thống định vị}
+\begin{itemize}\setlength\itemsep{3pt}\small
+\item Sai số nhỏ so với bề rộng lối đi.
+\item Ước lượng liên tục, không nhảy đột ngột.
+\item Độ trễ thấp cho vòng điều khiển.
+\item Đủ nhẹ để chạy trên máy tính nhúng.
+\end{itemize}
+\vspace{6pt}
+\textbf{Hai nguồn thông tin bổ sung nhau}
+\begin{itemize}\setlength\itemsep{3pt}\small
+\item \textbf{Encoder, IMU}: mượt, tần số cao, nhưng \hl{trôi} theo quãng đường.
+\item \textbf{UWB}: vị trí tuyệt đối, không tích lũy, nhưng \hl{nhiễu, ngoại lai}.
+\end{itemize}
+\end{columns}
+\note{Trong nhà không có GNSS. Robot cần vị trí chính xác so với bề rộng lối đi,
+liên tục, độ trễ thấp và chạy được trên máy tính nhúng.
+Encoder và IMU mượt nhưng trôi; UWB không trôi nhưng nhiễu và có ngoại lai.
+Hai nguồn bổ sung cho nhau, kết hợp chúng là trọng tâm của khóa luận.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Hạn chế của các phương pháp lọc đang dùng trên robot}
+\vspace{2pt}
+\begin{columns}[c]
+\column{0.44\textwidth}
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash\bfseries}p{0.25\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}@{}}
+\toprule
+ & \textbf{LSE} & \textbf{KF / UKF}\\
+\midrule
+Dữ liệu & 4 khoảng cách UWB & UWB + odometry\\
+Chuyển động robot & không dùng & có dùng\\
+Nhiễu đo & bám theo nhiễu & ma trận nhiễu \textbf{chỉnh tay}\\
+Hạn chế & dao động, điểm vọt xa & chỉ hợp một môi trường\\
+\bottomrule
+\end{tabular}\\[3pt]
+\figcap{So sánh hai phương pháp đang chạy trên robot}
+\column{0.53\textwidth}
+\centering
+\includegraphics[width=\linewidth]{range_error.pdf}\\[1pt]
+\figcap{Phần dư khoảng cách UWB: đuôi dài hơn Gauss (ngoại lai)}
+\end{columns}
+\note{LSE giải hình học riêng từng thời điểm, nên dao động theo nhiễu đo và không dùng chuyển động của robot.
+KF và UKF kết hợp UWB với odometry, nhưng phụ thuộc ma trận nhiễu chỉnh tay cho một môi trường.
+Hình bên phải: phân bố phần dư khoảng cách có đuôi dài hơn phân bố Gauss, tức là có ngoại lai.}
+\end{frame}
+
+% [0:45] ---------------------------------------------------------------
+\begin{frame}{Mục tiêu và phạm vi}
+\vspace{8pt}
+\begin{columns}[T]
+\column{0.44\textwidth}
+\textbf{Mục tiêu}: xây dựng \hl{FusionNet} kết hợp khoảng cách UWB, vận tốc encoder, góc hướng IMU
+\begin{itemize}\setlength\itemsep{4pt}
+\item nhân quả, thời gian thực trên máy tính nhúng của AMR;
+\item sai số thấp hơn LSE, KF, UKF trên cùng dữ liệu;
+\item không tăng đáng kể độ trễ.
+\end{itemize}
+\column{0.52\textwidth}
+\textbf{Phạm vi}\\[4pt]
+{\small\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}>{\itshape}l l@{}}
+Định vị & 2D, AMR dẫn động vi sai\\
+Phần cứng & 1 tag DWM1001, 4 anchor\\
+ & STM32F103 + Raspberry Pi 4\\
+Môi trường & LOS, vùng $4{,}0\times8{,}8$~m\\
+Thực nghiệm & quỹ đạo $2{,}4\times7{,}6$~m, \textbf{3 lần chạy}\\
+\end{tabular}}
+\end{columns}
+\note{Mục tiêu là xây dựng FusionNet, kết hợp khoảng cách UWB, vận tốc encoder và góc hướng IMU.
+Yêu cầu: chạy nhân quả, thời gian thực trên máy tính nhúng của robot; sai số thấp hơn LSE, KF, UKF trên cùng dữ liệu; và không tăng đáng kể độ trễ.
+Phạm vi: định vị 2D cho AMR dẫn động vi sai, một tag DWM1001 và bốn anchor, STM32 và Raspberry Pi 4, điều kiện LOS trong vùng 4 x 8,8 m, ba lần chạy trên quỹ đạo 2,4 x 7,6 m.}
+\end{frame}
+
+% =======================================================================
+\section{Tổng quan về phép đo và thuật toán định vị}
+
+% [0:50] ---------------------------------------------------------------
+\begin{frame}{Phép đo khoảng cách TOA/TWR}
+\begin{columns}[b]
+\column{0.42\textwidth}
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, scale=0.62, transform shape, yscale=0.85]
+\draw[thick] (0,0) node[above] {Tag} -- (0,-5);
+\draw[thick] (6,0) node[above] {Anchor} -- (6,-5);
+\draw[->, thick, blue] (0,-0.6) -- node[above, sloped] {Poll} (6,-1.4);
+\draw[->, thick, red!70!black] (6,-3.0) -- node[above, sloped] {Response} (0,-3.8);
+\draw[<->] (-0.5,-0.6) -- node[left] {$T_{\mathrm{round}}$} (-0.5,-3.8);
+\draw[<->] (6.5,-1.4) -- node[right] {$T_{\mathrm{reply}}$} (6.5,-3.0);
+\foreach \y in {-0.6,-3.8} \draw[dashed] (-0.6,\y) -- (0,\y);
+\foreach \y in {-1.4,-3.0} \draw[dashed] (6,\y) -- (6.6,\y);
+\end{tikzpicture}\\[2pt]
+\figcap{Single-side TWR}\\[3pt]
+{\small $T_{\mathrm{tof}} = \tfrac{1}{2}\left(T_{\mathrm{round}} - T_{\mathrm{reply}}\right)$}
+\column{0.54\textwidth}
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, scale=0.56, transform shape, yscale=0.68]
+\draw[thick] (0,0) node[above] {Tag} -- (0,-6.4);
+\draw[thick] (6,0) node[above] {Anchor} -- (6,-6.4);
+\draw[->, thick, blue] (0,-0.5) -- node[above, sloped] {Poll} (6,-1.3);
+\draw[->, thick, red!70!black] (6,-2.7) -- node[above, sloped] {Response} (0,-3.5);
+\draw[->, thick, blue] (0,-4.9) -- node[above, sloped] {Final} (6,-5.7);
+\draw[<->] (-0.5,-0.5) -- node[left] {$T_{\mathrm{round},1}$} (-0.5,-3.5);
+\draw[<->] (-1.9,-3.5) -- node[left] {$T_{\mathrm{reply},2}$} (-1.9,-4.9);
+\draw[<->] (6.5,-1.3) -- node[right] {$T_{\mathrm{reply},1}$} (6.5,-2.7);
+\draw[<->] (7.9,-2.7) -- node[right] {$T_{\mathrm{round},2}$} (7.9,-5.7);
+\foreach \y in {-0.5,-3.5,-4.9} \draw[dashed] (-2.0,\y) -- (0,\y);
+\foreach \y in {-1.3,-2.7,-5.7} \draw[dashed] (6,\y) -- (8.0,\y);
+\end{tikzpicture}\\[2pt]
+\figcap{Double-side TWR}\\[3pt]
+{\small $T_{\mathrm{tof}} = \dfrac{T_{\mathrm{round},1}T_{\mathrm{round},2} - T_{\mathrm{reply},1}T_{\mathrm{reply},2}}{T_{\mathrm{round},1} + T_{\mathrm{round},2} + T_{\mathrm{reply},1} + T_{\mathrm{reply},2}}$}
+\end{columns}
+\vspace{6pt}
+\begin{center}
+\fbox{\ $d = c\,T_{\mathrm{tof}}$\ }\qquad{\small 1~ns $\approx$ 30~cm}
+\end{center}
+\note{Khoảng cách tính từ thời gian bay của tín hiệu, d = c nhân ToF; sai 1 ns là khoảng 30 cm.
+SS-TWR: tag phát Poll, anchor chờ một khoảng xử lý rồi phát Response; mỗi khoảng thời gian chỉ đo bằng đồng hồ của một thiết bị nên không cần đồng bộ.
+DS-TWR thêm bản tin Final; công thức bất đối xứng triệt tiêu sai lệch tần số đồng hồ giữa hai thiết bị.}
+\end{frame}
+
+% [0:50] ---------------------------------------------------------------
+\begin{frame}{Thuật toán định vị trilateration}
+\begin{columns}[c]
+\column{0.36\textwidth}
+\centering
+\begin{tikzpicture}[font=\small, scale=0.36]
+\begin{scope}
+\clip (-1.6,-1.2) rectangle (5.6,10.0);
+\foreach \x/\y in {0/0, 0/8.8, 4/8.8, 4/0} {
+  \pgfmathsetmacro{\r}{veclen(1.6-\x,3.0-\y)}
+  \draw[blue!50] (\x,\y) circle (\r);
+}
+\end{scope}
+\coordinate (P) at (1.6,3.0);
+\foreach \n/\x/\y in {1/0/0, 2/0/8.8, 3/4/8.8, 4/4/0} {
+  \draw[dashed, gray] (\x,\y) -- (P);
+  \fill[orange!70!black] (\x,\y) ++(-0.15,-0.15) rectangle ++(0.3,0.3);
+  \node[anchor=south west] at (\x,\y) {$A_\n$};
+}
+\fill[red] (P) circle (5pt) node[above right] {tag};
+\node[blue!60!black] at (2.9,6.0) {$\rho_i$};
+\end{tikzpicture}\\[2pt]
+\figcap{Tag tại giao điểm các đường tròn tâm $A_i$, bán kính $\rho_i$}
+\column{0.6\textwidth}
+Khoảng cách UWB là khoảng cách \textbf{nghiêng} (anchor cao hơn tag $h=1{,}2$~m):
+\begin{equation*}
+d_i = \sqrt{(x - a_{i,x})^2 + (y - a_{i,y})^2 + h^2} + n_i
+\end{equation*}
+Chiếu xuống mặt phẳng: $\rho_i = \sqrt{d_i^2 - h^2}$
+\vspace{6pt}
+
+Hệ phương trình với 4 anchor:
+\begin{equation*}
+(x - a_{i,x})^2 + (y - a_{i,y})^2 = \rho_i^2,\qquad i = 1,\dots,4
+\end{equation*}
+\begin{center}\fbox{\ $(x, y) = \ ?$\ }\end{center}
+\end{columns}
+\note{Biết tọa độ 4 anchor và 4 khoảng cách, vị trí tag là giao điểm của 4 đường tròn.
+Anchor đặt cao hơn tag 1,2 m nên phải chiếu khoảng cách nghiêng xuống mặt phẳng trước khi giải.}
+\end{frame}
+
+% [0:50] ---------------------------------------------------------------
+\begin{frame}{Phương pháp ước lượng vị trí LSE}
+\begin{columns}[c]
+\column{0.36\textwidth}
+\centering
+\begin{tikzpicture}[font=\small, scale=0.36]
+\begin{scope}
+\clip (-1.6,-1.2) rectangle (5.6,10.0);
+\foreach \x/\y/\e in {0/0/0.45, 0/8.8/-0.35, 4/8.8/0.4, 4/0/-0.4} {
+  \pgfmathsetmacro{\r}{veclen(1.6-\x,3.0-\y)+\e}
+  \draw[blue!50] (\x,\y) circle (\r);
+}
+\end{scope}
+\fill[red!25, opacity=0.8] (1.6,3.0) ellipse (0.75 and 0.55);
+\foreach \n/\x/\y in {1/0/0, 2/0/8.8, 3/4/8.8, 4/4/0} {
+  \fill[orange!70!black] (\x,\y) ++(-0.15,-0.15) rectangle ++(0.3,0.3);
+  \node[anchor=south west] at (\x,\y) {$A_\n$};
+}
+\fill[red] (1.6,3.0) circle (5pt);
+\end{tikzpicture}\\[2pt]
+\figcap{Có nhiễu: các đường tròn không cắt nhau tại một điểm}
+\column{0.6\textwidth}
+\small Trừ phương trình anchor 1 khỏi các phương trình còn lại để khử $x^2 + y^2$:
+\begin{equation*}
+\vect{M}\vect{p} = \vect{c},\quad
+\vect{M} = 2\begin{bmatrix} a_{2,x} - a_{1,x} & a_{2,y} - a_{1,y}\\ a_{3,x} - a_{1,x} & a_{3,y} - a_{1,y}\\ a_{4,x} - a_{1,x} & a_{4,y} - a_{1,y} \end{bmatrix}
+\end{equation*}
+\vspace{-6pt}
+\begin{equation*}
+c_{i-1} = \rho_1^2 - \rho_i^2 + \|\vect{a}_i\|^2 - \|\vect{a}_1\|^2,\quad i = 2, 3, 4
+\end{equation*}
+Nghiệm bình phương tối thiểu:
+\begin{equation*}
+\boxed{\hat{\vect{p}}_{\mathrm{LSE}} = (\vect{M}^\top\vect{M})^{-1}\vect{M}^\top\vect{c}}
+\end{equation*}
+{\small Tinh chỉnh thêm bằng Gauss--Newton; mỗi khung giải \textbf{độc lập}, không dùng chuyển động của robot.}
+\end{columns}
+\note{Thực tế có nhiễu nên các đường tròn không cắt nhau tại một điểm mà tạo thành một vùng sai số.
+Lấy hiệu các phương trình để khử thành phần bậc hai, được hệ tuyến tính 3 phương trình 2 ẩn, giải bằng bình phương tối thiểu.
+Nghiệm LSE dao động theo nhiễu từng khung: đây là điểm xuất phát cho bộ lọc.}
+\end{frame}
+
+% =======================================================================
+\section{Hệ thống định vị trên AMR}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Kiến trúc hệ thống}
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small, scale=0.6, transform shape,
+  b/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, minimum width=28mm, inner sep=3pt},
+  a/.style={draw, fill=orange!15, align=center, minimum width=12mm, minimum height=7mm}]
+\node[b, fill=uet!12, minimum width=40mm, minimum height=14mm] (pi) at (0,0) {Raspberry Pi 4\\thuật toán FusionNet\\giao diện web};
+\node[b, fill=gray!8] (tag) at (-3.6,2.3) {Tag UWB\\DWM1001};
+\node[b, fill=gray!8] (mcu) at (6.4,0) {STM32\\điều khiển động cơ};
+\node[b, fill=gray!8] (sen) at (6.4,-2.3) {Encoder, IMU\\động cơ};
+\node[a] (a1) at (-6.6,4.3) {$A_1$}; \node[a] (a2) at (-4.6,4.3) {$A_2$}; \node[a] (a3) at (-2.6,4.3) {$A_3$}; \node[a] (a4) at (-0.6,4.3) {$A_4$};
+\foreach \n in {1,2,3,4} \draw[<->, dashed, orange!70!black] (a\n) -- (tag);
+\draw[->, thick] (tag) |- node[pos=0.3, left, align=right, font=\footnotesize] {USB, 921\,600 baud\\khoảng cách $d_i$} (pi.west);
+\draw[<->, thick] (pi) -- node[above, align=center, font=\footnotesize] {USB\\1\,500\,000 baud} node[below, align=center, font=\footnotesize] {lên: $v$, $\theta$\\xuống: lệnh $(v, \omega)$} (mcu);
+\draw[<->, thick] (mcu) -- (sen);
+\node[font=\footnotesize, orange!60!black, anchor=west] at (0.1,4.3) {anchor cố định};
+\end{tikzpicture}\\[2pt]
+\figcap{Kiến trúc hệ thống định vị trên AMR}
+
+{\small\raggedright Một khung đo = 4 khoảng cách trong cửa sổ 80~ms (chu kỳ khung khoảng 52~ms). Một chương trình trên Pi giữ cả hai cổng nối tiếp, chạy thuật toán và ghi dữ liệu thô.\par}
+\note{Tag UWB trên robot đo khoảng cách tới bốn anchor cố định và gửi qua USB lên Raspberry Pi.
+STM32 điều khiển động cơ, gửi lên vận tốc encoder và góc IMU, nhận lệnh vận tốc từ Pi.
+Một khung đo gồm bốn khoảng cách trong cửa sổ 80 ms, chu kỳ khung khoảng 52 ms.
+Một chương trình trên Pi giữ cả hai cổng nối tiếp, chạy thuật toán định vị và ghi lại dữ liệu thô để có thể chạy lại.}
+\end{frame}
+
+% =======================================================================
+\section{Thuật toán đề xuất}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{KalmanNet: học hệ số khuếch đại bằng mạng nơ-ron}
+\begin{columns}[c]
+\column{0.50\textwidth}
+\small
+Giữ bước dự đoán và cấu trúc cập nhật của bộ lọc Kalman:
+\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+\begin{equation*}
+\begin{aligned}
+\hat{\vect{x}}_{k|k-1} &= f(\hat{\vect{x}}_{k-1|k-1}),\\
+\Delta\vect{y}_k &= \vect{z}_k - h(\hat{\vect{x}}_{k|k-1}),\\
+\hat{\vect{x}}_{k|k} &= \hat{\vect{x}}_{k|k-1} + \vect{K}_k\,\Delta\vect{y}_k
+\end{aligned}
+\end{equation*}
+\begin{itemize}\setlength\itemsep{3pt}
+\item $\vect{K}_k = \mathcal{G}_\phi(\vect{u}_k, \vect{h}_{k-1})$: \hl{GRU tính $\vect{K}_k$}, không cần $\vect{Q}$, $\vect{R}$, $\vect{P}$.
+\item Trạng thái ẩn $\vect{h}$ thay cho các mô-men bậc hai.
+\item Chỉ học phần khó mô hình hóa nhất: cần ít dữ liệu, vẫn diễn giải được.
+\end{itemize}
+\column{0.46\textwidth}
+\centering
+\includegraphics[width=\linewidth]{photos/kalmannet_block.png}\\[2pt]
+\figcap{Sơ đồ khối của KalmanNet (theo Revach và cộng sự, 2022)}
+\end{columns}
+\note{Bộ lọc Kalman cần biết đúng mô hình và thống kê nhiễu Q, R. Khi Q, R sai so với dữ liệu thì hệ số khuếch đại sai và ước lượng mất tối ưu.
+KalmanNet giữ nguyên bước dự đoán và cấu trúc cập nhật của bộ lọc Kalman, nhưng thay việc tính hệ số khuếch đại K từ Q, R và P bằng một mạng GRU.
+Trạng thái ẩn của GRU đóng vai trò bộ nhớ, thay cho các ma trận hiệp phương sai mà bộ lọc Kalman theo dõi tường minh.
+Vì chỉ học phần khó mô hình hóa nhất là hệ số khuếch đại, KalmanNet cần ít dữ liệu hơn mạng học sâu thuần túy và vẫn giữ được tính diễn giải.
+Giải thích công thức. Dòng 1, dự đoán: x̂(k|k−1) = f(x̂(k−1|k−1)), đưa ước lượng bước trước qua mô hình chuyển động f để được trạng thái dự đoán.
+Dòng 2, phần dư dự đoán: Δy(k) = z(k) − h(x̂(k|k−1)); h là hàm quan sát, cho biết nếu trạng thái đúng bằng dự đoán thì phép đo phải bằng bao nhiêu; Δy là phần phép đo mà dự đoán chưa giải thích được.
+Dòng 3, cập nhật: x̂(k|k) = x̂(k|k−1) + K(k)·Δy(k); K quyết định lấy bao nhiêu phần của Δy để sửa dự đoán: K gần 0 thì tin dự đoán, K lớn thì tin phép đo.
+Trong bộ lọc Kalman, K = P·Hᵀ·(H·P·Hᵀ + R)⁻¹, với P truyền theo P(k|k−1) = F·P·Fᵀ + Q, nên K phụ thuộc trực tiếp vào Q và R.
+KalmanNet thay công thức này bằng K(k) = G\_φ(u(k), h(k−1)): G là mạng GRU với tham số φ, u(k) là vector đặc trưng đầu vào, h(k−1) là trạng thái ẩn của GRU, mang thông tin tích lũy từ các bước trước thay cho P.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{KalmanNet: đặc trưng đầu vào và kiến trúc mạng}
+\begin{columns}[c]
+\column{0.50\textwidth}
+\small
+\textbf{Bốn đặc trưng dạng hiệu}
+\begin{itemize}\setlength\itemsep{2pt}
+\item F1, hiệu phép đo: $\vect{z}_k - \vect{z}_{k-1}$
+\item F2, hiệu dự đoán: $\vect{z}_k - h(\hat{\vect{x}}_{k|k-1})$
+\item F3, hiệu tiến hóa: $\hat{\vect{x}}_{k|k} - \hat{\vect{x}}_{k-1|k-1}$
+\item F4, hiệu cập nhật: $\hat{\vect{x}}_{k|k} - \hat{\vect{x}}_{k|k-1}$
+\end{itemize}
+\vspace{4pt}
+\textbf{Kiến trúc mạng}: lớp kết nối đầy đủ $\to$ GRU $\to$ lớp kết nối đầy đủ, đầu ra $m\cdot n$ phần tử của $\vect{K}_k$.\\[3pt]
+\textbf{Huấn luyện}: MSE trên cả chuỗi lọc, lan truyền ngược theo thời gian (BPTT), Adam.
+\column{0.46\textwidth}
+\centering
+\includegraphics[width=\linewidth]{photos/kalmannet_arch1.png}\\[2pt]
+\figcap{Kiến trúc mạng của KalmanNet (theo Revach và cộng sự, 2022)}
+\end{columns}
+\note{Mạng cần đầu vào phản ánh thống kê nhiễu, nên KalmanNet dùng bốn đặc trưng dạng hiệu.
+F1 và F3 mang thông tin về quá trình tiến hóa của trạng thái, F2 và F4 mang thông tin về độ bất định của ước lượng. Phép lấy hiệu loại bỏ phần dự đoán được, chỉ để lại thông tin về nhiễu.
+Mạng gồm lớp kết nối đầy đủ ở đầu vào, lớp GRU và lớp kết nối đầy đủ ở đầu ra sinh toàn bộ ma trận K.
+Mạng được huấn luyện có giám sát, đầu cuối qua cả chuỗi lọc với sai số bình phương trung bình, gradient lan truyền ngược theo thời gian, tối ưu bằng Adam. Sau huấn luyện, mạng chạy nhân quả.
+Giải thích công thức. F1 = z(k) − z(k−1): độ thay đổi của phép đo giữa hai bước, gồm chuyển động thật cộng nhiễu đo.
+F2 = z(k) − h(x̂(k|k−1)): phần dư dự đoán, sai lệch giữa phép đo và phép đo dự đoán; lớn khi dự đoán sai hoặc phép đo nhiễu.
+F3 = x̂(k|k) − x̂(k−1|k−1): độ thay đổi của ước lượng giữa hai bước, phản ánh trạng thái thực sự tiến hóa ra sao.
+F4 = x̂(k|k) − x̂(k|k−1): lượng mà bước cập nhật đã sửa dự đoán, chính bằng K·Δy, phản ánh độ bất định của ước lượng. F3 và F4 tại bước k dùng giá trị của bước k−1 vì x̂(k|k) chưa có.
+Mạng: u(k) qua lớp kết nối đầy đủ có ReLU, rồi GRU cập nhật trạng thái ẩn h(k) từ h(k−1), rồi lớp kết nối đầy đủ ở đầu ra cho m·n số, sắp lại thành ma trận K(k) kích thước m×n, với m là số chiều trạng thái, n là số chiều phép đo.
+GRU có hai cổng: cổng đặt lại r = σ(W\_r·u + U\_r·h(k−1)) quyết định bỏ bao nhiêu thông tin cũ khi tạo thông tin mới; cổng cập nhật z = σ(W\_z·u + U\_z·h(k−1)) quyết định giữ bao nhiêu trạng thái cũ: h(k) = (1 − z)⊙h̃ + z⊙h(k−1).
+Huấn luyện: hàm mất mát ℓ(φ) = (1/T)·Σ ‖x̂(k|k) − x*(k)‖² + λ‖φ‖², trung bình bình phương sai số so với trạng thái chuẩn x* trên cả quỹ đạo dài T bước, cộng điều chuẩn. Vì x̂(k|k) phụ thuộc K(k) qua phép cập nhật khả vi, gradient lan truyền ngược qua toàn bộ chuỗi lọc tới φ (BPTT).}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Ý tưởng và đóng góp}
+\vspace{4pt}
+\textbf{So với KalmanNet}: vẫn \textbf{dự đoán} theo mô hình chuyển động và \textbf{cập nhật} với hệ số khuếch đại có mạng GRU tham gia, nhưng có ba điểm khác:
+\vspace{4pt}
+\begin{enumerate}\setlength\itemsep{7pt}
+\item $\vect{K}$ tính theo công thức Kalman, GRU chỉ \hl{nhân một hệ số $\gamma_k$}, không sinh toàn bộ ma trận.
+\item Trạng thái thêm \hl{hệ số vận tốc $s$}: tự hiệu chỉnh odometry khi chạy.
+\item \hl{Kết hợp cảm biến (Sensor Fusion)}: odometry dự đoán, UWB hiệu chỉnh.
+\end{enumerate}
+\note{FusionNet giữ khung của KalmanNet: bước dự đoán theo mô hình chuyển động và bước cập nhật với hệ số khuếch đại có mạng GRU tham gia.
+Có ba điểm khác: thứ nhất, hệ số khuếch đại K vẫn tính theo công thức Kalman, GRU chỉ nhân thêm một hệ số gamma, nên mạng nhỏ và ổn định hơn.
+Thứ hai, trạng thái có thêm hệ số vận tốc s, để bộ lọc tự hiệu chỉnh odometry khi chạy.
+Thứ ba, đây là bài toán kết hợp cảm biến: odometry dùng để dự đoán, UWB dùng để hiệu chỉnh.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Sơ đồ khối của thuật toán}
+\centering
+\begin{tikzpicture}[font=\small, node distance=6mm, scale=0.78, transform shape,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, minimum width=27mm, inner sep=3pt, fill=white},
+  io/.style={draw, align=center, minimum height=11mm, minimum width=27mm, inner sep=3pt, fill=gray!8},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+\node[io] (uwb) at (0,0) {UWB $d_{1..4}$};
+\node[box, fill=orange!12] (lse) at (3.6,0) {Nghiệm LSE\\$\vect{y}_k$};
+\node[box] (feat) at (7.2,0) {12 đặc trưng\\$\vect{u}_k$};
+\node[box, fill=uet!15, very thick] (gru) at (10.8,0) {Mạng GRU\\$\rightarrow\gamma_k$};
+\node[io] (odo) at (0,-2.6) {Encoder $v$\\IMU $\Delta\theta$};
+\node[box] (pred) at (3.6,-2.6) {Dự đoán\\$[x,y,\theta,s]$};
+\node[box] (upd) at (10.8,-2.6) {Cập nhật\\khoảng cách};
+\node[io] (out) at (10.8,-4.8) {Vị trí $(\hat x_k,\hat y_k)$};
+\draw[arr] (uwb) -- (lse); \draw[arr] (lse) -- (feat); \draw[arr] (feat) -- (gru);
+\draw[arr] (gru) -- node[right] {$\gamma_k$} (upd);
+\draw[arr] (odo) -- (pred);
+\draw[arr] (pred) -- node[below] {$\hat{\vect{x}}_{k|k-1}$, $\vect{P}_{k|k-1}$} (upd);
+\draw[arr] (pred.north east) -- (feat.south west);
+\draw[arr] (uwb.south) ++(0.6,0) |- ++(0,-1.0) -| node[pos=0.42, above, font=\footnotesize] {$d_{1..4}$ thô} ($(upd.north west)+(0.4,0)$);
+\draw[arr] (upd) -- (out);
+\draw[arr, dashed] (out.west) -| node[pos=0.2, below, font=\footnotesize] {trạng thái bước kế} (pred.south);
+\end{tikzpicture}\\[2pt]
+\figcap{Sơ đồ khối của thuật toán FusionNet}
+
+\note{Đầu vào là bốn khoảng cách UWB, vận tốc encoder và độ thay đổi góc IMU.
+Từ khoảng cách, LSE cho một nghiệm vị trí; nghiệm này cùng dự đoán tạo ra 12 đặc trưng cho mạng GRU, mạng trả về hệ số gamma.
+Bước dự đoán dùng odometry; bước cập nhật dùng trực tiếp khoảng cách thô, có gamma nhân vào hệ số khuếch đại.
+Trạng thái được đưa trở lại cho bước kế tiếp.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Bước dự đoán theo odometry}
+\vspace{4pt}
+Trạng thái $\vect{x}_k = [x_k,\ y_k,\ \theta_k,\ s_k]^\top$ (mm, mm, rad, không đơn vị)
+\begin{equation*}
+\begin{aligned}
+x_{k|k-1} &= x_{k-1} + s_{k-1}u_k\Delta t_k\cos\theta_{k-1}, &
+y_{k|k-1} &= y_{k-1} + s_{k-1}u_k\Delta t_k\sin\theta_{k-1},\\
+\theta_{k|k-1} &= \theta_{k-1} + \Delta\theta^{\mathrm{imu}}_k, &
+s_{k|k-1} &= s_{k-1}.
+\end{aligned}
+\end{equation*}
+\begin{itemize}\setlength\itemsep{6pt}
+\item $u_k = \max(0, v^{\mathrm{enc}}_k)$: robot chỉ chạy tiến.
+\item $\Delta t_k \in [0{,}001;\ 0{,}2]$~s.
+\item Chỉ dùng \textbf{độ thay đổi} góc IMU, quy về $(-\pi,\pi]$, nên trôi chậm của IMU không làm lệch góc tuyệt đối.
+\end{itemize}
+\note{Trạng thái gồm vị trí x, y, góc hướng theta và hệ số vận tốc s.
+Vị trí được dự đoán bằng vận tốc encoder nhân với s, nhân thời gian giữa hai khung, theo hướng hiện tại.
+Robot chỉ chạy tiến nên vận tốc âm được đặt bằng 0; khoảng thời gian được giới hạn từ 1 ms đến 0,2 s.
+Góc chỉ dùng độ thay đổi của IMU giữa hai khung, nên trôi chậm của IMU không làm lệch góc tuyệt đối.}
+\end{frame}
+
+% [1:15] ---------------------------------------------------------------
+\begin{frame}{Mạng GRU điều chỉnh hệ số khuếch đại}
+\begin{columns}[T]
+\column{0.56\textwidth}
+\textbf{12 đặc trưng đầu vào} (vị trí cắt về $[-3,3]$)
+\vspace{2pt}
+
+{\small
+\begin{tabular}{@{}cl@{}}
+\toprule
+1--2 & $(\vect{y}_k - \vect{y}_{k-1})/300$ \quad hiệu hai nghiệm LSE\\
+3--4 & $(\vect{y}_k - \hat{\vect{p}}_{k|k-1})/500$ \quad phần dư dự đoán\\
+5--6 & $(\hat{\vect{p}}_{k|k-1} - \hat{\vect{p}}_{k-1})/300$\\
+7--8 & $(\hat{\vect{p}}_{k|k-1} - \hat{\vect{p}}_{k-1|k-2})/500$\\
+9--12 & chất lượng: cờ LSE hợp lệ, RMS phần dư,\\
+ & điểm correntropy, số điều kiện hình học\\
+\bottomrule
+\end{tabular}}
+
+\vspace{6pt}
+{\small Chia 300, 500~mm để đặc trưng có cỡ $\pm1$, cổng GRU không bão hòa.}
+\column{0.4\textwidth}
+\centering
+\begin{tikzpicture}[font=\small, node distance=2.4mm, scale=0.85, transform shape,
+  l/.style={draw, rounded corners=2pt, minimum width=36mm, minimum height=6.5mm, fill=white, align=center},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[l, fill=gray!8] (in) {$\vect{u}_k$ (12)};
+\node[l, below=of in] (fc) {Linear $12\to80$ + ReLU};
+\node[l, below=of fc] (g) {GRU 80 $\times$ 2 lớp};
+\node[l, below=of g] (o) {Linear $80\to4$};
+\node[l, below=of o, fill=uet!15] (s) {$0{,}35 + 1{,}2\,\sigma(\cdot)$, trung bình};
+\draw[arr] (in)--(fc); \draw[arr] (fc)--(g); \draw[arr] (g)--(o); \draw[arr] (o)--(s);
+\end{tikzpicture}\\[2pt]
+\figcap{$\gamma_k\in(0{,}35;\ 1{,}55)$, 79\,124 tham số}
+\end{columns}
+\note{Mạng GRU nhận 12 đặc trưng: hiệu hai nghiệm LSE liên tiếp, phần dư dự đoán, tức sai lệch giữa LSE và dự đoán, hai đặc trưng về chuyển động dự đoán, và bốn đặc trưng chất lượng: cờ LSE hợp lệ, RMS phần dư, điểm correntropy và số điều kiện hình học.
+Các đặc trưng được chia cho 300 hoặc 500 mm để có cỡ cộng trừ 1, giúp cổng GRU không bão hòa.
+Đầu ra là gamma trong khoảng 0,35 đến 1,55. Mạng có 79 nghìn tham số, đủ nhỏ để chạy trên Raspberry Pi.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Bước cập nhật khoảng cách}
+\begin{equation*}
+\hat{d}_{i} = \sqrt{(x_{k|k-1} - a_{i,x})^2 + (y_{k|k-1} - a_{i,y})^2 + h^2},\qquad
+\nu_i = d_{i,k} - \hat{d}_i
+\end{equation*}
+\begin{equation*}
+\vect{K}_k = \boxed{\gamma_k}\,\vect{P}_{k|k-1}\vect{H}^\top\left(\vect{H}\vect{P}_{k|k-1}\vect{H}^\top + \mathrm{diag}(R_i)\right)^{-1},\qquad
+\hat{\vect{x}}_{k} = \hat{\vect{x}}_{k|k-1} + \vect{K}_k\bm{\nu}
+\end{equation*}
+\vspace{2pt}
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{itemize}\setlength\itemsep{4pt}
+\item Cổng loại ngoại lai: anchor có $|\nu_i|\ge1200$~mm bị loại.
+\item $R_i=\sigma_r^2$, $\sigma_r=250$~mm.
+\item Bỏ cập nhật nếu nghiệm LSE không hợp lệ.
+\end{itemize}
+\column{0.48\textwidth}
+\begin{itemize}\setlength\itemsep{4pt}
+\item $\gamma_k<1$: tin \textbf{dự đoán} (odometry) hơn.
+\item $\gamma_k>1$: tin \textbf{phép đo} UWB hơn.
+\item Dùng trực tiếp khoảng cách thô, không phải vị trí LSE.
+\end{itemize}
+\end{columns}
+\note{Từ vị trí dự đoán, tính khoảng cách dự đoán tới từng anchor, có kể độ cao h = 1,2 m, rồi lấy phần dư so với khoảng cách đo.
+Hệ số khuếch đại K tính theo công thức Kalman rồi nhân với gamma.
+Gamma nhỏ hơn 1 nghĩa là tin dự đoán từ odometry hơn; lớn hơn 1 là tin phép đo UWB hơn.
+Anchor có phần dư từ 1200 mm trở lên bị loại như ngoại lai; nhiễu đo sigma 250 mm; nếu nghiệm LSE không hợp lệ thì bỏ qua cập nhật.}
+\end{frame}
+
+% =======================================================================
+\section{Kết quả thực nghiệm}
+
+% [0:45] ---------------------------------------------------------------
+\begin{frame}{Thiết lập thực nghiệm}
+\begin{columns}[c]
+\column{0.34\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize, scale=0.46]
+\draw[step=1, gray!20, thin] (-0.6,-0.6) grid (4.6,9.4);
+\draw[->] (-0.6,0) -- (4.9,0) node[right] {$x$}; \draw[->] (0,-0.6) -- (0,9.6) node[above] {$y$ (m)};
+\draw[line width=4pt, gray!35, line join=round] (0.8,0.4) rectangle (3.2,8.0);
+\draw[thick, gray!70!black] (0.8,0.4) rectangle (3.2,8.0);
+\fill[black] (0.8,0.4) circle (3pt);
+\foreach \l/\x/\y/\p in {A/0.8/0.4/above left, B/3.2/0.4/above right, C/3.2/8.0/below right, D/0.8/8.0/below left}
+  \node[\p] at (\x,\y) {\l};
+\foreach \n/\x/\y/\p in {1/0/0/below right, 2/0/8.8/above right, 3/4/8.8/above left, 4/4/0/below left} {
+  \fill[orange!70!black] (\x,\y) ++(-0.15,-0.15) rectangle ++(0.3,0.3); \node[\p] at (\x,\y) {$A_\n$}; }
+\end{tikzpicture}\\
+\figcap{Bố trí anchor và quỹ đạo tham chiếu}
+\column{0.62\textwidth}
+\begin{itemize}\setlength\itemsep{4pt}
+\item 4 anchor ở 4 góc vùng $4{,}0\times8{,}8$~m, điều kiện \textbf{LOS}.
+\item Quỹ đạo tham chiếu hình chữ nhật A--B--C--D $2{,}4\times7{,}6$~m, xuất phát tại A $(0{,}8;\ 0{,}4)$.
+\item \textbf{3 lần chạy}; cả 4 thuật toán xử lý cùng chuỗi dữ liệu, theo đúng thứ tự thời gian, chấm điểm tại cùng thời điểm.
+\item LSE, KF, UKF: nguyên mã nguồn và tham số của chương trình có sẵn trên robot.
+\item Chỉ số: RMSE, P50, P95, Max, Std của sai số so với quỹ đạo; độ trễ; thời gian mỗi bước.
+\end{itemize}
+\end{columns}
+\note{Bốn anchor đặt ở bốn góc vùng 4 x 8,8 m, điều kiện LOS. Robot chạy quỹ đạo hình chữ nhật 2,4 x 7,6 m, xuất phát tại A.
+Có ba lần chạy. Cả bốn thuật toán xử lý cùng chuỗi dữ liệu, theo đúng thứ tự thời gian, và được chấm tại cùng các thời điểm.
+LSE, KF, UKF giữ nguyên mã nguồn và tham số của chương trình có sẵn trên robot.
+Chỉ số gồm RMSE, P50, P95, Max, Std của sai số so với quỹ đạo, độ trễ và thời gian xử lý mỗi bước.}
+\end{frame}
+
+% [0:45] ---------------------------------------------------------------
+\begin{frame}{Quỹ đạo của KF và UKF}
+\begin{columns}[c]
+\column{0.56\textwidth}
+\centering
+\includegraphics[height=5.95cm]{traj_kf_ukf.pdf}
+\column{0.40\textwidth}
+\figcap{Quỹ đạo của KF, UKF và nghiệm LSE}\\[10pt]
+{\small KF, UKF dao động quanh quỹ đạo, lệch rõ ở các góc.\\[6pt]
+RMSE: LSE 11,4 cm, KF 10,7 cm, UKF 10,8 cm.}
+\end{columns}
+\note{Lần chạy thứ ba, KF và UKF dùng nguyên tham số có sẵn trên robot.
+Quỹ đạo vẫn dao động quanh quỹ đạo tham chiếu và lệch ở các góc, RMSE chỉ thấp hơn LSE một chút.
+RMSE: LSE 11,4 cm, KF 10,7 cm, UKF 10,8 cm.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Quỹ đạo ước lượng}
+\begin{columns}[c]
+\column{0.70\textwidth}
+\centering
+\vspace*{-4pt}\includegraphics[height=6.2cm,trim=14 4 8 44,clip]{trajectory.pdf}
+\column{0.27\textwidth}
+\figcap{FusionNet, LSE thô và quỹ đạo tham chiếu; trái sang phải: lần chạy 1, 2, 3}\\[6pt]
+{\small LSE phân tán quanh quỹ đạo với biên độ 1--2 dm, rõ nhất ở hai cạnh dài, và có các điểm vọt xa.\\[5pt]
+\hl{FusionNet có RMSE thấp nhất} ở cả ba lần chạy: 0,048--0,073 m, so với 0,100--0,116 m của LSE, KF, UKF.}
+\end{columns}
+\note{Hình so sánh quỹ đạo ước lượng của FusionNet, màu xanh, với nghiệm LSE thô, các chấm cam, và quỹ đạo tham chiếu, trong ba lần chạy từ trái sang phải.
+Nghiệm LSE phân tán quanh quỹ đạo với biên độ một đến hai decimet, rõ nhất ở hai cạnh dài, và có các điểm vọt xa khỏi quỹ đạo.
+Trong cả ba lần chạy, FusionNet có RMSE thấp nhất, từ 0,048 đến 0,073 m, trong khi RMSE của ba phương pháp cơ sở từ 0,100 đến 0,116 m.
+KF và UKF bám theo phép đo UWB nên giữ phần lớn dao động của LSE; sai số được so sánh định lượng ở slide sau.}
+\end{frame}
+
+% [1:15] ---------------------------------------------------------------
+\begin{frame}{Độ chính xác}
+\begin{center}\noindent
+\bignum{0,058\,m}{RMSE FusionNet}\hfill
+\bignum{−46,3\%}{so với LSE (0,108 m)}\hfill
+\bignum{−46,1\%}{so với KF (0,107 m)}\hfill
+\bignum{−44,7\%}{so với UKF (0,105 m)}
+\end{center}
+\vspace{2pt}
+\begin{columns}[T]
+\column{0.6\textwidth}
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & RMSE & P50 & P95 & Max & Std\\
+\midrule
+LSE & 0,108 & 0,080 & 0,204 & 1,267 & 0,064\\
+KF & 0,107 & 0,085 & 0,192 & 1,196 & 0,058\\
+UKF & 0,105 & 0,080 & 0,187 & 0,989 & 0,056\\
+\textbf{FusionNet} & \hl{0,058} & \hl{0,040} & \hl{0,109} & \hl{0,182} & \hl{0,035}\\
+\bottomrule
+\end{tabular}\\[2pt]
+\figcap{Sai số vị trí (m), gộp 3 lần chạy}
+\column{0.37\textwidth}
+\begin{itemize}\setlength\itemsep{4pt}\small
+\item RMSE thấp nhất ở \textbf{từng} lần chạy: 0,048--0,073 m (cơ sở: 0,100--0,116 m).
+\item 91\% thời gian sai số $<10$~cm (cơ sở: 63--65\%).
+\item \textbf{100\%} thời gian $<20$~cm.
+\end{itemize}
+\end{columns}
+\note{Gộp ba lần chạy, FusionNet đạt RMSE 0,058 m, giảm 46,3\% so với LSE, 46,1\% so với KF và 44,7\% so với UKF.
+Trung vị 0,040 m, khoảng một nửa các phương pháp cơ sở; P95 0,109 m; sai số lớn nhất chỉ 0,182 m, trong khi các phương pháp cơ sở tới khoảng 1 m.
+FusionNet có RMSE thấp nhất trong từng lần chạy, 91\% thời gian sai số dưới 10 cm, và toàn bộ thời gian dưới 20 cm.}
+\end{frame}
+
+% [1:00] ---------------------------------------------------------------
+\begin{frame}{Sai số theo thời gian và hệ số $\gamma_k$}
+\begin{columns}[c]
+\column{0.58\textwidth}
+\centering
+\includegraphics[width=0.86\linewidth]{error_time.pdf}\\
+\figcap{Sai số vị trí và hệ số $\gamma_k$, lần chạy thứ nhất}
+\column{0.39\textwidth}
+\begin{itemize}\setlength\itemsep{6pt}\small
+\item LSE nhiều lần vượt 0,2 m.
+\item FusionNet phần lớn thời gian ở mức vài cm, không vượt 0,18 m.
+\item $\gamma_k$ phần lớn dưới 1 (tin odometry hơn), tăng theo từng đợt ngắn.
+\item 3 lần chạy: $\gamma_k$ trung bình 0,95; P5 0,89; P95 1,30.
+\end{itemize}
+\end{columns}
+\note{Hình trên là sai số theo thời gian ở lần chạy thứ nhất: LSE nhiều lần vượt 0,2 m, còn FusionNet phần lớn thời gian chỉ vài cm và không vượt 0,18 m.
+Hình dưới là hệ số gamma: phần lớn thời gian nhỏ hơn 1, tức bộ lọc tin odometry hơn, và tăng lên theo từng đợt ngắn khi cần kéo về theo UWB.
+Trên ba lần chạy, gamma trung bình 0,95, P5 là 0,89, P95 là 1,30.}
+\end{frame}
+
+% [0:45] ---------------------------------------------------------------
+\begin{frame}{Độ trễ và chi phí tính toán}
+\vspace{4pt}
+\begin{columns}[T]
+\column{0.44\textwidth}
+\textbf{Độ trễ}
+\begin{itemize}\setlength\itemsep{4pt}\small
+\item FusionNet trễ \hl{2 khung} ($\approx0{,}1$~s) ở cả 3 lần chạy.
+\item Ở $\approx0{,}1$~m/s: khoảng 1~cm dọc quỹ đạo, không ảnh hưởng sai số vuông góc.
+\item Cái giá của làm mượt bằng mô hình chuyển động, nhỏ so với mức giảm sai số.
+\end{itemize}
+\column{0.52\textwidth}
+\textbf{Thời gian xử lý}\\[4pt]
+\centering\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Đơn vị bước & Trung bình (ms)\\
+\midrule
+LSE & bản tin & 0,11\\
+KF & bản tin & 0,13\\
+UKF & bản tin & 0,41\\
+\textbf{FusionNet} & khung & \hl{2,8}\\
+\bottomrule
+\end{tabular}\\[2pt]
+\figcap{Thời gian xử lý mỗi bước}\\[4pt]
+\raggedright\small FusionNet trên Raspberry Pi 4: $<6\%$ chu kỳ khung 52~ms $\Rightarrow$ \textbf{thời gian thực}.
+\end{columns}
+\note{FusionNet trễ hai khung, khoảng 0,1 s, ở cả ba lần chạy. Với tốc độ khoảng 0,1 m/s, đó là khoảng 1 cm dọc quỹ đạo và không ảnh hưởng sai số vuông góc.
+Đây là cái giá của việc làm mượt bằng mô hình chuyển động, nhỏ so với mức giảm sai số.
+Thời gian xử lý trên Raspberry Pi 4 là 2,8 ms mỗi khung, chưa tới 6\% chu kỳ khung 52 ms, nên đáp ứng thời gian thực.}
+\end{frame}
+
+% =======================================================================
+\section{Kết luận}
+
+% [0:45] ---------------------------------------------------------------
+\begin{frame}{Kết quả đạt được}
+\vspace{4pt}
+\begin{itemize}\setlength\itemsep{8pt}
+\item Xây dựng \hl{FusionNet}: KalmanNet với hệ số khuếch đại Kalman nhân $\gamma_k$ từ GRU, trạng thái có hệ số vận tốc, khởi tạo theo LSE.
+\item Triển khai \textbf{nhân quả, thời gian thực} trên Raspberry Pi 4 của AMR: 2,8 ms mỗi bước.
+\item Trên 3 lần chạy thực: RMSE \textbf{0,058 m}, giảm 46,3\% / 46,1\% / 44,7\% so với LSE / KF / UKF; P95 0,109 m; trễ 2 khung.
+\end{itemize}
+\note{Tóm lại, khóa luận đã xây dựng FusionNet: KalmanNet với hệ số khuếch đại Kalman nhân gamma từ GRU, trạng thái có hệ số vận tốc, khởi tạo theo LSE.
+Thuật toán chạy nhân quả, thời gian thực trên Raspberry Pi 4, 2,8 ms mỗi bước.
+Trên ba lần chạy thực: RMSE 0,058 m, giảm khoảng 45\% so với LSE, KF, UKF; P95 0,109 m; trễ hai khung.}
+\end{frame}
+
+% [0:45] ---------------------------------------------------------------
+\begin{frame}{Hạn chế và hướng phát triển}
+\vspace{4pt}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\textbf{Hạn chế}
+\begin{itemize}\setlength\itemsep{4pt}
+\item 3 lần chạy, cùng phòng, cùng quỹ đạo, chỉ LOS.
+\item Không có hệ đo vị trí chuẩn độc lập.
+\end{itemize}
+\column{0.47\textwidth}
+\textbf{Hướng phát triển}
+\begin{itemize}\setlength\itemsep{4pt}
+\item Thêm kịch bản: che khuất, can nhiễu, bố trí anchor và quỹ đạo khác.
+\item Trọng số correntropy cho từng khoảng cách.
+\item Hệ đo chuẩn (camera, LiDAR).
+\end{itemize}
+\end{columns}
+\note{Hạn chế: mới có ba lần chạy, cùng phòng, cùng quỹ đạo và chỉ trong điều kiện LOS; chưa có hệ đo vị trí chuẩn độc lập.
+Hướng phát triển: thêm kịch bản che khuất, can nhiễu, bố trí anchor và quỹ đạo khác; dùng trọng số correntropy cho từng khoảng cách; và bổ sung hệ đo chuẩn bằng camera hoặc LiDAR.}
+\end{frame}
+
+% [0:20] ---------------------------------------------------------------
+\section{Công trình nghiên cứu khoa học}
+\begin{frame}{Công trình nghiên cứu khoa học}
+\vspace{2pt}
+{\scriptsize
+\begin{enumerate}\setlength\itemsep{3pt}
+\item Dang Minh Duc, Nguyen Tan Phong, Pham Viet Quang, Ngo Gia Long, Vu Nhat Quang, \textbf{Nguyen Minh Duc}, Dinh Thi Thai Mai, ``Evaluation of the Applicability of State Estimation Filters for Indoor Robot Positioning,'' \textit{REV Journal on Electronics and Communications}, vol.~16, no.~3, 2026, doi: \href{https://doi.org/10.21553/rev-jec.445}{10.21553/rev-jec.445}.
+\item Ngoc-Son Duong, Minh-Tuyen Vu, \textbf{Minh-Duc Nguyen}, Dinh Thi Thai Mai, ``Experimental validation of positioning and tracking system using ultra-wideband and low-cost microcontroller units,'' \textit{TELKOMNIKA}, vol.~23, no.~5, tr.~1363, 2025, doi: \href{https://doi.org/10.12928/telkomnika.v23i5.26707}{10.12928/telkomnika.v23i5.26707}.
+\item \textbf{Nguyen Minh Duc}, Ngo Gia Long, Dang Minh Duc, Nguyen Tan Phong, Dinh Thi Thai Mai, ``Neural Network-Aided Kalman Filtering for Indoor Positioning Autonomous Vehicle System,'' in \textit{Proc. ATC 2026}, 2026.
+\item Vũ Minh Tuyến, \textbf{Nguyễn Minh Đức}, ``Indoor Positioning \& Tracking System using UWB,'' NCKH sinh viên cấp Trường, ĐHCN -- ĐHQGHN, 2023. \textbf{Giải Ba}.
+\item ``Building a positioning and monitoring system for autonomous vehicles based on UWB technology,'' NCKH sinh viên cấp Khoa, ĐHCN -- ĐHQGHN, 2025. \textbf{Giải Khuyến Khích}.
+\end{enumerate}}
+\note{Trong quá trình học tập và làm khóa luận, em đã tham gia các công trình sau: bài báo trên tạp chí REV-JEC về khả năng áp dụng các bộ lọc ước lượng trạng thái cho định vị robot trong nhà; bài báo trên TELKOMNIKA về hệ thống định vị UWB dùng vi điều khiển giá rẻ; bài báo tại hội nghị ATC 2026 về bộ lọc Kalman có mạng nơ-ron hỗ trợ, là nội dung chính của khóa luận; cùng hai đề tài nghiên cứu khoa học sinh viên đạt giải Ba cấp Trường và giải Khuyến khích cấp Khoa.}
+\end{frame}
+
+% [0:15] ---------------------------------------------------------------
+\begin{frame}[plain]
+\dlogos
+\begin{tikzpicture}[remember picture,overlay]
+\node[font=\sffamily\fontsize{17}{20}\selectfont] at ([yshift=0.15cm]current page.center) {Xin chân thành cảm ơn hội đồng đã lắng nghe!};
+\draw[line width=1.6pt] ([xshift=-6.0cm,yshift=-0.45cm]current page.center) -- ([xshift=6.0cm,yshift=-0.45cm]current page.center);
+\end{tikzpicture}
+\note{Em xin chân thành cảm ơn hội đồng đã lắng nghe. Em rất mong nhận được câu hỏi và góp ý của thầy cô.}
+\end{frame}
+
+\end{document}

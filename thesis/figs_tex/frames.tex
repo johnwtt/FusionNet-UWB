@@ -1,0 +1,21 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, thick, font=\small]
+\draw[->] (0,0) -- (7,0) node[below] {$X_G$};
+\draw[->] (0,0) -- (0,4.5) node[left] {$Y_G$};
+\node[below left] at (0,0) {$O$};
+\begin{scope}[shift={(4,2.2)}, rotate=30]
+  \draw[fill=green!10, rounded corners=3pt] (-0.9,-0.6) rectangle (0.9,0.6);
+  \draw[fill=black] (-0.35,-0.72) rectangle (0.35,-0.6); \draw[fill=black] (-0.35,0.6) rectangle (0.35,0.72);
+  \draw[->, blue] (0,0) -- (1.8,0) node[right] {$x_R$};
+  \draw[->, blue] (0,0) -- (0,1.5) node[above] {$y_R$};
+  \fill (0,0) circle (1.5pt);
+\end{scope}
+\draw[dashed] (4,2.2) -- (6,2.2);
+\draw[->] (5.2,2.2) arc (0:30:1.2) node[pos=0.6, right] {$\theta$};
+\draw[dotted] (4,2.2) -- (4,0) node[below] {$x$};
+\draw[dotted] (4,2.2) -- (0,2.2) node[left] {$y$};
+\end{tikzpicture}
+\caption{Hệ tọa độ toàn cục $(X_G, Y_G)$ và hệ tọa độ gắn với robot $(x_R, y_R)$; tư thế của robot gồm vị trí $(x, y)$ và góc hướng $\theta$.}
+\label{fig:frames}
+\end{figure}

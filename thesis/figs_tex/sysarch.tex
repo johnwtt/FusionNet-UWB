@@ -1,0 +1,19 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small,
+  b/.style={draw, rounded corners=2pt, align=center, minimum height=10mm, minimum width=28mm, inner sep=3pt},
+  a/.style={draw, fill=orange!15, align=center, minimum width=12mm, minimum height=7mm}]
+\node[b, fill=green!10, minimum width=40mm, minimum height=14mm] (pi) at (0,0) {Raspberry Pi 4\\thuật toán FusionNet\\giao diện web};
+\node[b, fill=blue!8] (tag) at (-3.6,2.3) {Tag UWB\\DWM1001};
+\node[b, fill=blue!8] (mcu) at (6.4,0) {STM32\\điều khiển động cơ};
+\node[b, fill=gray!10] (sen) at (6.4,-2.3) {Encoder, IMU\\động cơ};
+\node[a] (a1) at (-6.6,4.3) {$A_1$}; \node[a] (a2) at (-4.6,4.3) {$A_2$}; \node[a] (a3) at (-2.6,4.3) {$A_3$}; \node[a] (a4) at (-0.6,4.3) {$A_4$};
+\foreach \n in {1,2,3,4} \draw[<->, dashed, orange!70!black] (a\n) -- (tag);
+\draw[->, thick] (tag) |- node[pos=0.3, left, align=right, font=\footnotesize] {USB, 921\,600 baud\\khoảng cách $d_i$} (pi.west);
+\draw[<->, thick] (pi) -- node[above, align=center, font=\footnotesize] {USB\\1\,500\,000 baud} node[below, align=center, font=\footnotesize] {lên: $v$, $\theta$\\xuống: lệnh $(v, \omega)$} (mcu);
+\draw[<->, thick] (mcu) -- (sen);
+\node[font=\footnotesize, orange!60!black, anchor=west] at (0.1,4.3) {anchor cố định};
+\end{tikzpicture}
+\caption{Kiến trúc hệ thống định vị trên AMR.}
+\label{fig:sysarch}
+\end{figure}

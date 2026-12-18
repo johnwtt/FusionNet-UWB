@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+pipeline/runs/
+*.aux
+*.log
+*.blg
+*.lof
+*.lot
+*.out
+*.toc
+*.nav
+*.snm

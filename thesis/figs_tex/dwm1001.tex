@@ -1,0 +1,30 @@
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{0.56\textwidth}
+\centering
+\includegraphics[height=4.2cm]{photos/dw1000_chip.jpg}\hspace{2mm}\includegraphics[height=4.2cm]{photos/dwm1001_module.jpg}
+\caption{Chip DW1000 (trái) và module DWM1001 (phải)}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.42\textwidth}
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[font=\footnotesize, >=Stealth,
+  blk/.style={draw, rounded corners=2pt, align=center, minimum width=24mm, minimum height=9mm, fill=blue!6}]
+  \node[blk, fill=orange!12] (ant) at (0,3.2) {Ăng-ten UWB};
+  \node[blk] (dw) at (0,1.4) {DW1000\\thu phát UWB, dấu thời gian};
+  \node[blk, fill=green!10] (nrf) at (0,-0.7) {nRF52832\\Cortex-M4, BLE};
+  \node[blk] (acc) at (3.6,-0.7) {LIS2DH12\\gia tốc 3 trục};
+  \node[blk, fill=gray!10] (io) at (0,-2.7) {Chân giao tiếp\\UART, SPI, GPIO, nguồn};
+  \draw[<->, thick] (ant) -- (dw);
+  \draw[<->, thick] (dw) -- node[right] {SPI} (nrf);
+  \draw[<->, thick] (nrf) -- node[above] {I\textsuperscript{2}C} (acc);
+  \draw[<->, thick] (nrf) -- (io);
+  \node[draw, dashed, rounded corners=4pt, fit=(ant)(dw)(nrf)(acc), inner sep=6pt, label={[font=\footnotesize]above:module DWM1001}] {};
+  \node[blk, fill=yellow!10, minimum width=18mm] (host) at (3.6,-2.7) {Thiết bị chủ\\(Raspberry Pi)};
+  \draw[<->, thick] (io) -- (host);
+\end{tikzpicture}}
+\caption{Sơ đồ khối}
+\end{subfigure}
+\caption{Chip thu phát UWB DW1000 và module UWB DWM1001.}
+\label{fig:dwm1001}
+\end{figure}

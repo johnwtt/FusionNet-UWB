@@ -1,0 +1,12 @@
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth, font=\small]
+\node[draw, fill=blue!8, minimum width=1.6cm, minimum height=0.8cm] (tx) at (0,0) {Tag};
+\node[draw, fill=orange!12, minimum width=1.6cm, minimum height=0.8cm] (rx) at (8,0) {Anchor};
+\draw[->, thick] (tx.east) -- node[above] {xung UWB, vận tốc $c$} node[below] {khoảng cách $d = c\,(t_{\mathrm{rx}} - t_{\mathrm{tx}})$} (rx.west);
+\node[below=6mm] at (tx) {phát tại $t_{\mathrm{tx}}$};
+\node[below=6mm] at (rx) {thu tại $t_{\mathrm{rx}}$};
+\end{tikzpicture}
+\caption{Nguyên lý đo khoảng cách theo thời điểm đến (ToA).}
+\label{fig:toa}
+\end{figure}
